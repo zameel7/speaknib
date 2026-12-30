@@ -31,7 +31,7 @@ pictures() {
   xcrun simctl spawn "$device" defaults write -g AppleKeyboards -array com.speaknib.www.keyboard "en_US@sw=QWERTY;hw=Automatic"
   (cd "$to" && maestro --device "$device" test --test-output-dir "$to/run" "$flow") || { xcrun simctl io "$device" screenshot "$to/failed.png"; failed=1; }
   # it keeps them in a folder of its own for each run
-  find "$to/run" -name "[0-9]-*.png" -exec cp {} "$to" \;
+  find "$to/run" -name "[0-9a]-*.png" -exec cp {} "$to" \;
   rm -rf "$to/run"
   xcrun simctl shutdown "$device"
 }

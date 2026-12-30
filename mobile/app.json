@@ -2,7 +2,7 @@
   "expo": {
     "name": "Speaknib",
     "slug": "speaknib",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/icon-foreground.png",
         "monochromeImage": "./assets/icon-monochrome.png"
       },
-      "versionCode": 2
+      "versionCode": 3
     },
     "plugins": [
       "@bacons/apple-targets",
@@ -84,7 +84,7 @@
       "bundleIdentifier": "com.speaknib.www",
       "appleTeamId": "C7AJ3AD5MH",
       "supportsTablet": true,
-      "buildNumber": "2",
+      "buildNumber": "3",
       "infoPlist": {
         "NSContactsUsageDescription": "Speaknib reads the names of your contacts, and nothing else, to spell them right. They stay on this device.",
         "NSMicrophoneUsageDescription": "Speaknib turns what you say into text, on this device. Nothing is sent anywhere.",

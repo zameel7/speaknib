@@ -73,20 +73,43 @@ shot("4-microphone")
 tap("Continue")
 find("(Let Speaknib type|The voice button is on)")
 shot("5-button")
-# Each look at the screen switches accessibility services off for a moment. The app goes on by itself once it sees the
-# voice button on, so leave it alone for long enough each time.
-adb("shell", "input", "keyevent", "HOME")
-time.sleep(3)
-adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(20)
-find("Tap the box", 240, 20)
-tap("Tap here")
+# Each look at the screen switches accessibility services off for a moment, so leave the app alone for a while before
+# anything that needs the voice button.
+QUIET = 12
+tap("Next")
+find("Tap the box", 240, QUIET)
+box = find("Tap here")
+time.sleep(QUIET)
+adb("shell", "input", "tap", *map(str, box))
 shot("6-keyboard", 15)
 adb("shell", "input", "keyevent", "BACK")
 time.sleep(1)
 tap("Skip")
-find("Ready, even offline")
-shot("7-home")
+find("(Ready, even offline|The voice button)")
+shot("7-home", QUIET)
+
+
+def add(what, *fields):
+    tap(f"New {what}")
+    for name, text in fields:
+        tap(name)
+        adb("shell", "input", "text", text.replace(" ", "%s"))
+    tap("Save")
+    find(f"New {what}")
+
+
+tap("Dictionary")
+for name in ("Anjali", "Kozhikode", "Zameel"):
+    add("word", ("Write it like this", name))
+shot("8-dictionary")
+tap("Style")
+find("Your style")
+shot("9-style")
+tap("Snippets")
+add("snippet", ("When I say", "sign off"), ("Type this", "Thanks, talk to you soon."))
+add("snippet", ("When I say", "my address"), ("Type this", "12 Rose Street, Kochi"))
+shot("a-snippets")
+tap("Home")
 tap("Settings")
-shot("8-settings")
+shot("b-settings", QUIET)
 print(*sorted(p.name for p in out.iterdir()))

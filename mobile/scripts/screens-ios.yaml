@@ -27,3 +27,42 @@ appId: com.speaknib.www
       - tapOn: "Tap here"
       - waitForAnimationToEnd: { timeout: 5000 }
       - takeScreenshot: 6-typing
+- runFlow:
+    when: { visible: "Add the keyboard" }
+    commands:
+      - tapOn: "Not now"
+- runFlow:
+    when: { visible: "Tap the box.*" }
+    commands:
+      - hideKeyboard:
+          optional: true
+      - tapOn: "Skip"
+- runFlow:
+    when: { visible: "Start using Speaknib" }
+    commands:
+      - tapOn: "Start using Speaknib"
+- extendedWaitUntil: { visible: "Dictionary", timeout: 20000 }
+- takeScreenshot: 7-home
+- tapOn: "Dictionary"
+- tapOn: "New word"
+- tapOn: "Write it like this"
+- inputText: "Kozhikode"
+- tapOn: "Save"
+- tapOn: "New word"
+- tapOn: "Write it like this"
+- inputText: "Anjali"
+- tapOn: "Save"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 8-dictionary
+- tapOn: "Style"
+- extendedWaitUntil: { visible: "Your style", timeout: 20000 }
+- takeScreenshot: 9-style
+- tapOn: "Snippets"
+- tapOn: "New snippet"
+- tapOn: "When I say"
+- inputText: "my address"
+- tapOn: "Type this"
+- inputText: "12 Rose Street, Kochi"
+- tapOn: "Save"
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: a-snippets

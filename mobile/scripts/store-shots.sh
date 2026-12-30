@@ -14,10 +14,12 @@ shot() {
     --window-size="$size" --screenshot="$PWD/screenshots/$kind/$1.png" "$url" 2>/dev/null
 }
 if [ $kind = play ]; then
-  shot 1 6-keyboard "Talk instead of typing" sky & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "Speak your language" sky & wait
-  shot 4 7-home "Works without internet" ink & shot 5 8-settings "Your voice stays on your phone" white & wait
+  shot 1 6-keyboard "Talk instead of typing" sky & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "It hears your language" sky & wait
+  shot 4 8-dictionary "Names, spelled right" white & shot 5 a-snippets "Say a little, type a lot" sky & shot 6 9-style "Your style in every app" white & wait
+  shot 7 7-home "Works without internet" ink & shot 8 b-settings "Your voice stays on your phone" white & wait
 else
   # the simulator can't show our keyboard, so these are the screens that say most
-  shot 1 1-hello "Talk instead of typing" ink & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "Speak your language" sky & wait
+  shot 1 1-hello "Talk instead of typing" ink & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "It hears your language" sky & wait
+  shot 4 8-dictionary "Names, spelled right" white & shot 5 a-snippets "Say a little, type a lot" sky & shot 6 9-style "Formal or casual" white & wait
 fi
 ls "screenshots/$kind"
