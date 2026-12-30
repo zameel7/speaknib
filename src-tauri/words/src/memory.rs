@@ -67,14 +67,22 @@ pub struct Place {
 }
 
 #[derive(Clone, Debug)]
-pub struct Memory(PathBuf);
+pub struct Memory(PathBuf, BTreeMap<String, serde_json::Value>);
 
 impl Memory {
     pub fn new(dir: impl Into<PathBuf>) -> Memory {
-        Memory(dir.into())
+        Memory(dir.into(), BTreeMap::new())
+    }
+
+    /// For a place without files, such as a web page: what the files hold, by name. Nothing is saved.
+    pub fn held(files: BTreeMap<String, serde_json::Value>) -> Memory {
+        Memory(PathBuf::new(), files)
     }
 
     fn load<T: DeserializeOwned + Default>(&self, name: &str) -> T {
+        if let Some(it) = self.1.get(name) {
+            return serde_json::from_value(it.clone()).unwrap_or_default();
+        }
         fs::read(self.0.join(format!("{name}.json"))).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
 

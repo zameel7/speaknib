@@ -28,9 +28,7 @@ export function useSetup() {
     // permissions change in Android's settings, while this app is behind them
     const app = AppState.addEventListener("change", (s) => s === "active" && refresh());
     const download = Speaknib.addListener("onProgress", (e) => setProgress((now) => now && { ...now, done: e.done }));
-    const session = IOS ? Speaknib.addListener("onSession", refresh) : null;
     return () => {
-      session?.remove();
       app.remove();
       download.remove();
     };
@@ -102,24 +100,13 @@ export function useSetup() {
     refresh();
   };
 
-  /** iOS only. */
-  const session = async (on: boolean) => {
-    setError("");
-    try {
-      await (on ? Speaknib.startSession() : Speaknib.endSession());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    refresh();
-  };
-
   const setWelcomed = (done: boolean) => {
     Speaknib.setWelcomed(done);
     refresh();
   };
 
   const language = state.lang !== null && state.model !== null && state.downloaded.includes(state.model);
-  return { ...state, language, allowed, progress, error, refresh, detect, choose, speak, allow, setWelcomed, listening: typeof state.session === "number", setListening: session };
+  return { ...state, language, allowed, progress, error, refresh, detect, choose, speak, allow, setWelcomed };
 }
 
 export type Setup = ReturnType<typeof useSetup>;

@@ -12,6 +12,8 @@ use tinyasr::{Event, Files, Models, Options, Session, Word};
 mod android;
 #[cfg(target_os = "ios")]
 mod ios;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 const VAD: &[u8] = include_bytes!("../../../src-tauri/resources/silero_vad.onnx");
 /// Models kept in memory: a person who speaks two languages goes back and forth between them.
@@ -20,8 +22,11 @@ const KEPT: usize = 2;
 const LATER: usize = 10 * RATE;
 
 fn load(path: &str) -> Result<Models, String> {
-    let model = std::fs::read(path).map_err(|e| e.to_string())?;
-    let mut m = Models::load(Files { asr: &model, vad: VAD })?;
+    read(&std::fs::read(path).map_err(|e| e.to_string())?)
+}
+
+fn read(model: &[u8]) -> Result<Models, String> {
+    let mut m = Models::load(Files { asr: model, vad: VAD })?;
     // the fast cores: steps wait for their slowest task, so slow cores hurt
     m.set_threads(std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 4)));
     Ok(m)
@@ -61,7 +66,11 @@ pub struct Engine {
 impl Engine {
     /// `dir` is for what the app remembers.
     pub fn new(dir: impl AsRef<Path>) -> Engine {
-        Engine { memory: Memory::new(dir.as_ref()), models: Mutex::default() }
+        Engine::with(Memory::new(dir.as_ref()))
+    }
+
+    pub fn with(memory: Memory) -> Engine {
+        Engine { memory, models: Mutex::default() }
     }
 
     pub fn memory(&self) -> &Memory {
@@ -82,6 +91,26 @@ impl Engine {
         };
         all.push(it.clone());
         Ok(it.1)
+    }
+
+    /// A model that was read elsewhere, for a place without files. It stays until `rest`.
+    pub fn put(&self, path: &str, model: &[u8]) -> Result<(), String> {
+        let it = Arc::new(read(model)?);
+        self.models.lock().unwrap_or_else(|e| e.into_inner()).push((path.into(), it));
+        Ok(())
+    }
+
+    /// Counts a dictation that was made elsewhere: {"text", "seconds", "at", "day"}.
+    pub fn note(&self, said: &str) -> bool {
+        #[derive(Default, Deserialize)]
+        #[serde(default)]
+        struct Made {
+            text: String,
+            seconds: f64,
+            #[serde(flatten)]
+            end: End,
+        }
+        serde_json::from_str::<Made>(said).is_ok_and(|m| self.memory.note(&m.text, m.seconds, m.end.at, m.end.day, &m.end.place).is_ok())
     }
 
     /// Frees the memory of the models that no dictation uses.
@@ -242,5 +271,7 @@ mod tests {
         let all: Vec<Language> = serde_json::from_str(r#"[{"path":"/a/b.tzf","lang":"en"}]"#).unwrap();
         assert_eq!(all[0].lang, "en");
         assert!(Dictation::start(&Arc::new(Engine::new("/nowhere")), "[]").is_err());
+        assert!(Engine::new("/nowhere").note(r#"{"text":"Hello.","seconds":1.5,"at":5,"day":20000}"#));
+        assert!(!Engine::new("/nowhere").note("[]"));
     }
 }

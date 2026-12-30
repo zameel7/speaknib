@@ -15,9 +15,9 @@ export type Memory = {
   /** Days are counted from 1970, where the person is. */
   stats: { words: number; seconds: number; streak: number; day: number; days: Record<string, number> } | null;
 };
-export type State = { /** Listens for whichever of several languages is spoken. */ auto: boolean; /** Android only: how large the voice button is, how solid, and whether it is hidden for now. */ size?: number; opacity?: number; resting?: boolean; /** Every language the person speaks, downloaded or not. */ languages: Spoken[]; button: boolean; model: string | null; lang: string | null; downloaded: string[]; welcomed: boolean; /** iOS only. */ microphone?: boolean; /** iOS only: when the listening session ends by itself, in ms since 1970. */ session?: number | null };
+export type State = { /** Listens for whichever of several languages is spoken. */ auto: boolean; /** Android only: how large the voice button is, how solid, and whether it is hidden for now. */ size?: number; opacity?: number; resting?: boolean; /** Every language the person speaks, downloaded or not. */ languages: Spoken[]; button: boolean; model: string | null; lang: string | null; downloaded: string[]; welcomed: boolean; /** iOS only. */ microphone?: boolean; };
 
-declare class Speaknib extends NativeModule<{ onProgress(e: { file: string; done: number }): void; onLevel(e: { level: number }): void; onSession(): void }> {
+declare class Speaknib extends NativeModule<{ onProgress(e: { file: string; done: number }): void; onLevel(e: { level: number }): void }> {
   state(): State;
   download(file: string, url: string, size: number, sha256: string): Promise<void>;
   /** The language to listen for. Adds it to the languages if it is new. */
@@ -42,9 +42,6 @@ declare class Speaknib extends NativeModule<{ onProgress(e: { file: string; done
   stopListening(): void;
   /** iOS only. */
   requestMicrophone(): Promise<boolean>;
-  /** iOS only: the app keeps the microphone, so that the keyboard can ask it to listen. */
-  startSession(): Promise<void>;
-  endSession(): Promise<void>;
   openButtonSettings(): void;
   openAppInfo(): void;
 }

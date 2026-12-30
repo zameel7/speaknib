@@ -45,6 +45,12 @@ pub unsafe extern "C" fn speaknib_forget(engine: *const Arc<Engine>, at: u64) ->
     unsafe { (*engine).memory().forget(at).is_ok() }
 }
 
+/// Counts a dictation that the keyboard made, and keeps it if the person wants that.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn speaknib_note(engine: *const Arc<Engine>, said: *const c_char) -> bool {
+    unsafe { (*engine).note(&get(said)) }
+}
+
 /// Null: a model is missing or damaged, or does not know its language.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn speaknib_start(engine: *const Arc<Engine>, among: *const c_char) -> *mut Dictation {

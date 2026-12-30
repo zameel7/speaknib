@@ -1,0 +1,26 @@
+Talk, and Speaknib writes it down, in any app.
+
+A small button appears above your keyboard, whichever keyboard you use. Hold it while you talk and let go, or tap it, talk, and tap again. Your words are typed where your cursor is.
+
+IT HEARS WHICH LANGUAGE YOU SPEAK
+Choose every language you speak, and just talk. English, Malayalam, Hindi, Arabic, Spanish, French, Portuguese, German and many more. Each is one download of about 30 to 40 MB.
+
+IT WRITES YOUR WAY
+• Dictionary: names and words, spelled the way you spell them.
+• Snippets: say "my address", and your whole address is typed.
+• Style: formal for mail and casual for chats, or any way you like.
+• If you want, it learns the names in your contacts. It reads the names only, once.
+
+PRIVATE BY DESIGN
+• Your voice becomes text on your phone. It is never sent to us or to anyone else.
+• No account, no ads and no analytics in the app.
+• It keeps no history of what you dictate, unless you turn that on. Then it stays on your phone.
+• After you download a language, Speaknib works without internet.
+
+ACCESSIBILITY ACCESS
+Speaknib uses Android's AccessibilityService API to see when a keyboard is open and place its button above it, to read the text next to your cursor and type your words there, and to see which app you are in, so that it writes in the style you chose for it. It is not used in password boxes. Nothing it sees is saved or sent anywhere. You turn this access on yourself, and can turn it off at any time in Android's settings.
+
+FREE AND OPEN SOURCE
+Speaknib is free, and anyone can read its source code. There are also free versions for Mac, Windows and Linux at speaknib.com.
+
+Questions or problems? Write to support@speaknib.com.

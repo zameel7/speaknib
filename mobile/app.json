@@ -84,13 +84,10 @@
       "bundleIdentifier": "com.speaknib.www",
       "appleTeamId": "C7AJ3AD5MH",
       "supportsTablet": true,
-      "buildNumber": "3",
+      "buildNumber": "4",
       "infoPlist": {
         "NSContactsUsageDescription": "Speaknib reads the names of your contacts, and nothing else, to spell them right. They stay on this device.",
         "NSMicrophoneUsageDescription": "Speaknib turns what you say into text, on this device. Nothing is sent anywhere.",
-        "UIBackgroundModes": [
-          "audio"
-        ],
         "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {

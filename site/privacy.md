@@ -6,7 +6,7 @@ This policy covers the Speaknib apps for Mac, Windows, Linux, Android, iPhone an
 
 The apps use the microphone only to turn speech into text. On a computer they can also listen to the computer's sound, when you record a call or a video. The sound is recognized on your device, in memory. It isn't saved, and it isn't sent anywhere.
 
-On iPhone and iPad, a keyboard isn't allowed to use the microphone, so the Speaknib app listens for it. After you start a session in the app, the microphone stays on in the background, ready for the keyboard, and turns off after 10 minutes without dictation. Words are recognized only while you dictate. iOS shows its microphone sign the whole time.
+On iPhone and iPad, iOS lets the Speaknib keyboard use the microphone only when you turn on Full Access for it. The keyboard listens only while you hold its yellow button, or between two taps on it, and turns what you say into text on your device. What you type with its keys isn’t saved or sent anywhere. Without Full Access the keys still work, and dictation doesn’t.
 
 ## Your text
 

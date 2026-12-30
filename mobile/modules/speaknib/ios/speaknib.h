@@ -10,6 +10,8 @@ bool speaknib_warm(const void *engine, const char *path);
 char *speaknib_read(const void *engine, const char *name);
 bool speaknib_write(const void *engine, const char *name, const char *json);
 bool speaknib_forget(const void *engine, uint64_t at);
+// said: {"text","seconds","at","day"}
+bool speaknib_note(const void *engine, const char *said);
 
 // among: [{"path","lang"}], the one spoken last first
 void *speaknib_start(const void *engine, const char *among);

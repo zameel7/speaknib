@@ -5,17 +5,22 @@ import SpeaknibEngine
 /// The Rust engine (mobile/engine), and what the app remembers with it: own words, names, styles, and if the person
 /// wants, what was said. It stays in a folder that no backup takes.
 enum Memory {
-  static let engine: UnsafeMutableRawPointer = {
-    var url = URL.applicationSupportDirectory.appendingPathComponent("words")
-    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-    var keep = URLResourceValues()
-    keep.isExcludedFromBackup = true
-    try? url.setResourceValues(keep)
-    return speaknib_open(url.path)
-  }()
+  static let engine: UnsafeMutableRawPointer = speaknib_open(((try? Store.folder(Shelf.words)) ?? URL.temporaryDirectory).path)
+
+  /// Counts what the keyboard typed since the last time, and keeps it if the person wants that.
+  static func takeIn() {
+    guard let folder = Shelf.said else { return }
+    for file in ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).sorted(by: { $0.path < $1.path }) {
+      if let data = try? Data(contentsOf: file) { _ = speaknib_note(engine, String(decoding: data, as: UTF8.self)) }
+      try? FileManager.default.removeItem(at: file)
+    }
+  }
 
   /// "words", "names", "settings", "said" and "stats", as JSON.
-  static func read(_ name: String) -> String { take(speaknib_read(engine, name)) }
+  static func read(_ name: String) -> String {
+    takeIn()
+    return take(speaknib_read(engine, name))
+  }
 
   static func write(_ name: String, _ json: String) throws {
     guard speaknib_write(engine, name, json) else { throw Problem("That could not be saved.") }
