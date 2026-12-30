@@ -23,7 +23,7 @@ def screen():
     return adb("shell", "cat", "/sdcard/screen.xml", check=False).decode(errors="replace")
 
 
-def find(text, seconds=40):
+def find(text, seconds=40, pause=1):
     """The middle of the first thing on screen whose text starts like this."""
     end = time.time() + seconds
     while time.time() < end:
@@ -31,7 +31,7 @@ def find(text, seconds=40):
             if re.search(rf'(?:text|content-desc|hint)="{text}', node):
                 x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
                 return (x1 + x2) // 2, (y1 + y2) // 2
-        time.sleep(1)
+        time.sleep(pause)
     shot("failed")
     sys.exit(f"Not on screen: {text}")
 
@@ -73,17 +73,15 @@ shot("4-microphone")
 tap("Continue")
 find("(Let Speaknib type|The voice button is on)")
 shot("5-button")
-# reading the screen switches accessibility services off for a moment, and the app may have looked just then:
-# leave and come back, as from the settings, and it looks again and goes on
+# Each look at the screen switches accessibility services off for a moment. The app goes on by itself once it sees the
+# voice button on, so leave it alone for long enough each time.
 adb("shell", "input", "keyevent", "HOME")
 time.sleep(3)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(10)
-if "voice button is on" in screen():
-    tap("Next")
-find("Tap the box", 240)
+time.sleep(20)
+find("Tap the box", 240, 20)
 tap("Tap here")
-shot("6-keyboard", 6)
+shot("6-keyboard", 15)
 adb("shell", "input", "keyevent", "BACK")
 time.sleep(1)
 tap("Skip")
