@@ -15,7 +15,7 @@ const date = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", mo
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "home.css", "home.js", "art-walk.webp", "art-ride.webp", "art-meet.webp"]) cpSync(join(here, f), join(out, f), { recursive: true });
+for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "home.css", "home.js", "art-walk.webp", "art-ride.webp", "art-meet.webp", "video"]) cpSync(join(here, f), join(out, f), { recursive: true });
 
 function load(dir) {
   return readdirSync(join(here, dir)).filter((f) => f.endsWith(".md")).map((f) => {
@@ -221,7 +221,7 @@ writeFileSync(join(out, "feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<r
 writeFileSync(join(out, "llms.txt"), `# Speaknib\n\n> Free, open-source, offline dictation for macOS, Windows and Linux, with iPhone, iPad and Android apps coming soon. It also transcribes calls and files.\n\n${pages.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}\n- [Source code](${REPO})\n`);
 
 // Every internal link must lead somewhere.
-const known = new Set(pages.map((p) => ROOT + p.path));
+const known = new Set([...pages.map((p) => ROOT + p.path), `${ROOT}/video/dictation-30s.mp4`]);
 let bad = 0;
 for (const p of pages) {
   const html = readFileSync(join(out, p.path, "index.html"), "utf8");

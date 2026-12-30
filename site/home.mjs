@@ -34,6 +34,15 @@ export const home = ({ ROOT, REPO, faq, langs, esc }) => `
 <div class="wrap"><ul class="devices" aria-label="Where it runs">${devices.map(([os, name, svg]) => `<li><a href="${ready(os) || "#phones"}">${svg}<b>${name}</b><span>${ready(os) ? "Ready" : "Coming soon"}</span></a></li>`).join("")}</ul>
 </div></section>
 
+<section class="see" id="see"><div class="wrap">
+<h2>See it in 30 seconds</h2>
+<p class="lead">Hold the key, talk, let go, and your words are typed where the cursor is. Everything said is written on the video, so it makes sense with the sound off.</p>
+<video class="clip" controls playsinline preload="none" poster="${ROOT}/video/dictation-30s-poster.jpg" width="1920" height="1080">
+<source src="${ROOT}/video/dictation-30s.mp4" type="video/mp4">
+Your browser can't play this video. <a href="${ROOT}/video/dictation-30s.mp4">Download it instead</a>.
+</video>
+</div></section>
+
 <section class="belt"><h2>Works in the apps you already use</h2><div>${strip}${strip.replace("<ul", '<ul aria-hidden="true"').replace(/id="app/g, 'id="again').replace(/url\(#app/g, "url(#again").replace(/href="#app/g, 'href="#again')}</div></section>
 
 <section class="facts"><div class="wrap"><ul>
