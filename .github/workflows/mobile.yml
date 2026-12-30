@@ -79,8 +79,8 @@ jobs:
       matrix:
         # The one for devices has no signature: sign it before installing or uploading.
         include:
-          - { sdk: iphonesimulator, platform: iOS Simulator, options: CODE_SIGN_IDENTITY=- }
           - { sdk: iphoneos, platform: iOS, options: CODE_SIGNING_ALLOWED=NO }
+          - { sdk: iphonesimulator, platform: iOS Simulator, options: CODE_SIGN_IDENTITY=- }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

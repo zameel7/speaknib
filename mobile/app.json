@@ -24,7 +24,8 @@
         "backgroundColor": "#ffb627",
         "foregroundImage": "./assets/icon-foreground.png",
         "monochromeImage": "./assets/icon-monochrome.png"
-      }
+      },
+      "versionCode": 2
     },
     "plugins": [
       "@bacons/apple-targets",
