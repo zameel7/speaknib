@@ -40,6 +40,13 @@ pub fn now() -> u64 {
 }
 
 impl Transcript {
+    /// For the menu: the title, and how it starts.
+    pub fn label(&self) -> String {
+        let start = text(self.words.iter().chain(&self.system).take(12).cloned().collect::<Vec<_>>().as_slice());
+        let all = format!("{}: {start}", self.title);
+        if all.chars().count() > 48 { format!("{}…", all.chars().take(47).collect::<String>().trim_end()) } else { all }
+    }
+
     pub fn new(title: String, created: u64, lang: String, words: Vec<Word>, system: Vec<Word>, speakers: usize) -> Transcript {
         static N: AtomicU32 = AtomicU32::new(0);
         let id = format!("{}-{}", now(), N.fetch_add(1, Ordering::Relaxed));
@@ -79,6 +86,13 @@ impl History {
         }
         *t.speakers.get_mut(speaker).ok_or("No such speaker")? = name.chars().take(60).collect();
         self.save(&t)
+    }
+
+    /// The last few, newest first. Ids start with the time, so only these files are read.
+    pub fn recent(&self, n: usize) -> Vec<Transcript> {
+        let mut ids: Vec<String> = fs::read_dir(&self.0).into_iter().flatten().flatten().filter_map(|f| Some(f.file_name().to_str()?.strip_suffix(".json")?.to_string())).collect();
+        ids.sort_by(|a, b| b.cmp(a));
+        ids.iter().filter_map(|id| self.get(id).ok()).take(n).collect()
     }
 
     /// Newest first.

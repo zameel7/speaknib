@@ -1,4 +1,5 @@
 pub mod audio;
+mod chord;
 mod dictation;
 pub mod files;
 mod history;
@@ -8,9 +9,10 @@ pub mod live;
 pub mod models;
 mod record;
 pub mod speakers;
+mod updates;
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -41,11 +43,15 @@ struct Settings {
     auto: bool,
     /// The welcome steps are done.
     onboarded: bool,
+    /// macOS: without it the app is only in the menu bar.
+    dock: bool,
+    /// Ask GitHub once a day for a newer version.
+    check_updates: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false }
+        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false, dock: true, check_updates: true }
     }
 }
 
@@ -61,6 +67,7 @@ struct App {
     /// The running microphone check.
     mic_check: Mutex<Option<Arc<AtomicBool>>>,
     ids: AtomicU64,
+    updates: updates::Updates,
 }
 
 impl App {
@@ -106,6 +113,8 @@ struct Status {
     /// Whether speakers can be told apart, and the size of the download for it.
     voices: bool,
     voices_size: u64,
+    /// A newer version of the app.
+    newer: Option<String>,
     models: Vec<Model>,
 }
 
@@ -115,10 +124,11 @@ fn status(app: AppHandle, state: State<App>) -> Status {
     Status {
         platform: std::env::consts::OS,
         can_type: inject::allowed(),
-        shortcut_ok: app.global_shortcut().is_registered(settings.shortcut.as_str()),
-        language_shortcut_ok: app.global_shortcut().is_registered(settings.language_shortcut.as_str()),
+        shortcut_ok: registered(&app, false, &settings.shortcut),
+        language_shortcut_ok: registered(&app, true, &settings.language_shortcut),
         voices: state.store.has(models::VOICES),
         voices_size: models::VOICES_SIZE,
+        newer: state.updates.newer(),
         settings,
         models: models::catalog().iter().map(|e| Model { entry: e.clone(), ready: state.store.has(&e.file) }).collect(),
     }
@@ -152,6 +162,11 @@ fn choose(app: &AppHandle, state: &App, to: Option<Language>) -> Result<(), Stri
 fn changed(app: &AppHandle) {
     language_key(app);
     let _ = app.emit("settings", ());
+    refresh_menu(app);
+}
+
+/// Call it without holding a lock of the app (see menu).
+fn refresh_menu(app: &AppHandle) {
     if let Err(e) = menu(app).and_then(|m| app.tray_by_id("tray").map_or(Ok(()), |t| t.set_menu(Some(m)))) {
         eprintln!("menu: {e}");
     }
@@ -201,36 +216,147 @@ fn next_language(app: &AppHandle) {
     }
 }
 
+/// What Record in the menu offers.
+const RECORDINGS: [(&str, &[Source]); 3] = [("Call: You and the Others", &[Source::Mic, Source::System]), ("Microphone", &[Source::Mic]), ("Computer's Sound", &[Source::System])];
+
 fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    // all of it first: building a menu waits for the main thread, which may want one of these locks
     let state = app.state::<App>();
     let all = mine(&state);
     let s = state.settings.lock().unwrap().clone();
+    let (dictating, recording) = (state.dictation.on(), state.recorder.on());
+    let (newer, recent) = (state.updates.newer(), state.history.recent(5));
+
+    let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    // only shown here: the shortcuts themselves work everywhere. Menus have no place for modifiers alone.
+    let with_keys = |id: &str, text: &str, keys: &str| match chord::parse(keys) {
+        Some(_) => item(id, &format!("{text} ({})", chord::label(keys))),
+        None => MenuItem::with_id(app, id, text, true, Some(keys)).or_else(|_| item(id, text)),
+    };
+    let line = || PredefinedMenuItem::separator(app);
+
+    let menu = Menu::new(app)?;
+    if let Some(v) = &newer {
+        menu.append_items(&[&item("update", &format!("Update to Speaknib {v}…"))?, &line()?])?;
+    }
+    menu.append(&with_keys("dictate", if dictating { "Stop Dictation" } else { "Start Dictation" }, &s.shortcut)?)?;
+    if recording {
+        menu.append(&item("stop", "Stop Recording")?)?;
+    } else {
+        let record = Submenu::with_id(app, "record", "Record", true)?;
+        for (i, (name, _)) in RECORDINGS.iter().enumerate() {
+            record.append(&item(&format!("record:{i}"), name)?)?;
+        }
+        menu.append(&record)?;
+    }
+    menu.append(&line()?)?;
+
     let languages = Submenu::with_id(app, "languages", "Language", true)?;
     for (i, l) in all.iter().enumerate() {
         let on = !s.auto && l.model == s.model && l.lang == s.lang;
         languages.append(&CheckMenuItem::with_id(app, format!("language:{i}"), language::name(&l.lang), true, on, None::<&str>)?)?;
     }
     if all.len() > 1 {
-        languages.append(&PredefinedMenuItem::separator(app)?)?;
         languages.append(&CheckMenuItem::with_id(app, "detect", "Detect Automatically", true, s.auto, None::<&str>)?)?;
+        languages.append_items(&[&line()?, &with_keys("next", "Next Language", &s.language_shortcut)?])?;
     }
-    let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "dictate", "Start or Stop Dictation", true, None::<&str>)?])?;
-    if !all.is_empty() {
-        menu.append(&languages)?;
+    languages.append(&item("go:languages", "Add a Language…")?)?;
+    menu.append(&languages)?;
+    if !recent.is_empty() {
+        let transcripts = Submenu::with_id(app, "recent", "Recent Transcripts", true)?;
+        for t in &recent {
+            transcripts.append(&item(&format!("transcript:{}", t.id), &t.label())?)?;
+        }
+        transcripts.append_items(&[&line()?, &item("go:history", "Show All")?])?;
+        menu.append(&transcripts)?;
     }
-    menu.append(&MenuItem::with_id(app, "open", "Open Speaknib", true, None::<&str>)?)?;
-    menu.append(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)?;
+    menu.append_items(&[
+        &line()?,
+        &item("open", "Open Speaknib")?,
+    ])?;
+    #[cfg(target_os = "macos")]
+    menu.append(&CheckMenuItem::with_id(app, "dock", "Show in Dock", true, s.dock, None::<&str>)?)?;
+    menu.append_items(&[
+        &item("check", "Check for Updates…")?,
+        &CheckMenuItem::with_id(app, "daily", "Check for Updates Daily", true, s.check_updates, None::<&str>)?,
+        &line()?,
+        &with_keys("quit", "Quit Speaknib", "CmdOrCtrl+Q")?,
+    ])?;
     Ok(menu)
+}
+
+/// Shows a page of the window, and what went wrong on the way there.
+#[derive(Clone, Default, Serialize)]
+struct Go {
+    page: &'static str,
+    transcript: Option<String>,
+    error: Option<String>,
+}
+
+fn go(app: &AppHandle, to: Go) {
+    show_main(app);
+    let _ = app.emit_to("main", "go", to);
+}
+
+fn chosen(app: &AppHandle, id: &str) {
+    let state = app.state::<App>();
+    match id {
+        "dictate" => dictation::toggle(app),
+        "stop" => record::stop(app),
+        "detect" => drop(choose(app, &state, None)),
+        "next" => next_language(app),
+        "go:languages" => go(app, Go { page: "languages", ..Go::default() }),
+        "go:history" => go(app, Go { page: "history", ..Go::default() }),
+        "open" => show_main(app),
+        "update" => updates::open(app),
+        "check" => updates::check_and_tell(app),
+        "daily" => {
+            {
+                let mut s = state.settings.lock().unwrap();
+                s.check_updates = !s.check_updates;
+                if let Err(e) = state.save_settings(&s) {
+                    eprintln!("settings: {e}");
+                }
+            }
+            changed(app);
+        }
+        "dock" => {
+            let on = !state.settings.lock().unwrap().dock;
+            if let Err(e) = show_in_dock(app, on) {
+                eprintln!("dock: {e}");
+            }
+        }
+        "quit" => app.exit(0),
+        _ => match id.split_once(':') {
+            Some(("language", i)) => {
+                if let Some(l) = i.parse::<usize>().ok().and_then(|i| mine(&state).get(i).cloned()) {
+                    let _ = choose(app, &state, Some(l));
+                }
+            }
+            Some(("record", i)) => {
+                let Some((_, sources)) = i.parse::<usize>().ok().and_then(|i| RECORDINGS.get(i)) else { return };
+                let app = app.clone();
+                // loading the language takes a moment
+                std::thread::spawn(move || {
+                    if let Err(e) = record::start(&app, sources.to_vec()) {
+                        go(&app, Go { page: "record", error: Some(e), ..Go::default() });
+                    }
+                });
+            }
+            Some(("transcript", t)) => go(app, Go { page: "history", transcript: Some(t.into()), ..Go::default() }),
+            _ => {}
+        },
+    }
 }
 
 /// Takes the language shortcut from other apps only while there is something to switch between.
 fn language_key(app: &AppHandle) {
     let state = app.state::<App>();
     let keys = state.settings.lock().unwrap().language_shortcut.clone();
-    let (want, has) = (mine(&state).len() > 1, app.global_shortcut().is_registered(keys.as_str()));
+    let (want, has) = (mine(&state).len() > 1, registered(app, true, &keys));
     let done = match (want, has) {
         (true, false) => register(app, true, &keys),
-        (false, true) => app.global_shortcut().unregister(keys.as_str()).map_err(|e| e.to_string()),
+        (false, true) => unregister(app, true, &keys),
         _ => Ok(()),
     };
     if let Err(e) = done {
@@ -238,8 +364,26 @@ fn language_key(app: &AppHandle) {
     }
 }
 
+fn registered(app: &AppHandle, language: bool, shortcut: &str) -> bool {
+    match chord::parse(shortcut) {
+        Some(c) => chord::is_on(language, c),
+        None => app.global_shortcut().is_registered(shortcut),
+    }
+}
+
+fn unregister(app: &AppHandle, language: bool, shortcut: &str) -> Result<(), String> {
+    if chord::parse(shortcut).is_some() {
+        chord::off(language);
+        return Ok(());
+    }
+    app.global_shortcut().unregister(shortcut).map_err(|e| e.to_string())
+}
+
 /// Each shortcut has its own handler: a common one would also get the Escape of a dictation.
 fn register(app: &AppHandle, language: bool, shortcut: &str) -> Result<(), String> {
+    if let Some(c) = chord::parse(shortcut) {
+        return chord::on(app, language, c);
+    }
     app.global_shortcut()
         .on_shortcut(shortcut, move |app, _, e| match (language, e.state) {
             (false, ShortcutState::Pressed) => dictation::pressed(app),
@@ -259,10 +403,9 @@ fn set_shortcut(app: AppHandle, state: State<App>, language: bool, shortcut: Str
     if shortcut == other {
         return Err("That shortcut already does something else here.".into());
     }
-    let keys = app.global_shortcut();
-    let had = keys.is_registered(old.as_str());
+    let had = registered(&app, language, &old);
     if had {
-        keys.unregister(old.as_str()).map_err(|e| e.to_string())?;
+        unregister(&app, language, &old)?;
     }
     if let Err(e) = register(&app, language, &shortcut) {
         if had {
@@ -270,9 +413,13 @@ fn set_shortcut(app: AppHandle, state: State<App>, language: bool, shortcut: Str
         }
         return Err(format!("Can't use that shortcut: {e}"));
     }
-    let mut s = state.settings.lock().unwrap();
-    *if language { &mut s.language_shortcut } else { &mut s.shortcut } = shortcut;
-    state.save_settings(&s)
+    {
+        let mut s = state.settings.lock().unwrap();
+        *if language { &mut s.language_shortcut } else { &mut s.shortcut } = shortcut;
+        state.save_settings(&s)?;
+    }
+    refresh_menu(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -329,6 +476,39 @@ fn open_privacy_settings(pane: Pane) {
     if cfg!(target_os = "macos") {
         let _ = std::process::Command::new("/usr/bin/open").arg(format!("x-apple.systempreferences:com.apple.preference.security?{name}")).spawn();
     }
+}
+
+/// macOS only: elsewhere a closed window is in no taskbar anyway.
+#[tauri::command]
+fn set_dock(app: AppHandle, on: bool) -> Result<(), String> {
+    show_in_dock(&app, on)
+}
+
+fn show_in_dock(app: &AppHandle, on: bool) -> Result<(), String> {
+    {
+        let state = app.state::<App>();
+        let mut s = state.settings.lock().unwrap();
+        s.dock = on;
+        state.save_settings(&s)?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        app.set_activation_policy(policy(on)).map_err(|e| e.to_string())?;
+        // the switch puts the window behind the others
+        show_main(app);
+    }
+    changed(app);
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn policy(dock: bool) -> tauri::ActivationPolicy {
+    if dock { tauri::ActivationPolicy::Regular } else { tauri::ActivationPolicy::Accessory }
+}
+
+#[tauri::command]
+fn open_update(app: AppHandle) {
+    updates::open(&app);
 }
 
 #[tauri::command]
@@ -430,6 +610,7 @@ fn transcribe_file(app: AppHandle, state: State<App>, path: PathBuf) -> Result<O
     };
     let result = run();
     *state.file_job.lock().unwrap() = None;
+    refresh_menu(&app);
     result
 }
 
@@ -451,8 +632,10 @@ fn get_transcript(state: State<App>, id: String) -> Result<Transcript, String> {
 }
 
 #[tauri::command(async)]
-fn delete_transcript(state: State<App>, id: String) -> Result<(), String> {
-    state.history.delete(&id)
+fn delete_transcript(app: AppHandle, state: State<App>, id: String) -> Result<(), String> {
+    state.history.delete(&id)?;
+    refresh_menu(&app);
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -482,17 +665,40 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// Version 0.1.0 had another identifier, and so another folder. Takes over what is not here yet.
+fn move_in(old: &Path, new: &Path) -> std::io::Result<()> {
+    if !old.is_dir() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(new)?;
+    for f in std::fs::read_dir(old)? {
+        let f = f?;
+        let to = new.join(f.file_name());
+        if !to.exists() {
+            std::fs::rename(f.path(), to)?;
+        }
+    }
+    // only if nothing is left in it
+    let _ = std::fs::remove_dir(old);
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
+            if let Err(e) = move_in(&dir.with_file_name("dev.zameel.speaknib"), &dir) {
+                eprintln!("old data: {e}");
+            }
             let mut settings: Settings = std::fs::read(dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
             // from before there was a list
             if settings.languages.is_empty() && dir.join("models").join(&settings.model).is_file() {
                 settings.languages.push(Language { model: settings.model.clone(), lang: settings.lang.clone() });
             }
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(policy(settings.dock));
             // taken by another app: the window says so and offers to change it
             if let Err(e) = register(app.handle(), false, &settings.shortcut) {
                 eprintln!("shortcut: {e}");
@@ -507,6 +713,7 @@ pub fn run() {
                 file_job: Mutex::default(),
                 mic_check: Mutex::default(),
                 ids: AtomicU64::new(0),
+                updates: Default::default(),
             });
             language_key(app.handle());
 
@@ -519,19 +726,9 @@ pub fn run() {
                 .icon_templated(tauri::include_image!("icons/tray.png"))
                 .tooltip("Speaknib")
                 .menu(&menu(app.handle())?)
-                .on_menu_event(|app, e| match e.id().as_ref() {
-                    "dictate" => dictation::toggle(app),
-                    "open" => show_main(app),
-                    "quit" => app.exit(0),
-                    "detect" => drop(choose(app, &app.state::<App>(), None)),
-                    id => {
-                        let state = app.state::<App>();
-                        if let Some(l) = id.strip_prefix("language:").and_then(|i| mine(&state).get(i.parse::<usize>().ok()?).cloned()) {
-                            let _ = choose(app, &state, Some(l));
-                        }
-                    }
-                })
+                .on_menu_event(|app, e| chosen(app, e.id().as_ref()))
                 .build(app)?;
+            updates::watch(app.handle());
             Ok(())
         })
         // closing the window keeps the hotkey working; Quit is in the menus
@@ -547,7 +744,7 @@ pub fn run() {
             status, set_language, set_shortcut, ask_typing_permission, download_model, remove_model,
             start_recording, stop_recording, transcribe_file, cancel_file, list_transcripts, get_transcript,
             delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings,
-            detect_language, forget_language, rename_speaker
+            detect_language, forget_language, rename_speaker, set_dock, open_update
         ])
         .build(tauri::generate_context!())
         .expect("could not start")
@@ -557,4 +754,28 @@ pub fn run() {
                 show_main(_app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_over_the_old_folder_without_replacing_anything() {
+        let dir = std::env::temp_dir().join(format!("speaknib-test-{}", std::process::id()));
+        let (old, new) = (dir.join("old"), dir.join("new"));
+        std::fs::create_dir_all(old.join("models")).unwrap();
+        std::fs::write(old.join("models/a.tzf"), "model").unwrap();
+        std::fs::write(old.join("settings.json"), "old").unwrap();
+        move_in(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("models/a.tzf")).unwrap(), "model");
+        assert!(!old.exists());
+
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("settings.json"), "older").unwrap();
+        move_in(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("settings.json")).unwrap(), "old");
+        assert!(old.join("settings.json").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

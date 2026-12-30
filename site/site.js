@@ -22,6 +22,23 @@ if (h1 && !still) {
   });
 } else h1?.classList.add("set");
 
+// The call: its lines come in as they were said, once, and a typed name goes to every line of that voice.
+const lanes = document.getElementById("lanes");
+if (lanes && !still) {
+  lanes.classList.add("live");
+  new IntersectionObserver(async ([e], seen) => {
+    if (!e.isIntersecting) return;
+    seen.disconnect();
+    for (const li of lanes.children) {
+      li.classList.add("said");
+      await wait(850);
+    }
+  }, { threshold: 0.3 }).observe(lanes);
+}
+document.querySelectorAll("[data-voice]").forEach((input) => input.addEventListener("input", () => {
+  for (const b of document.querySelectorAll(`[data-name="${input.dataset.voice}"]`)) b.textContent = input.value.trim() || input.placeholder;
+}));
+
 // Hold to talk: words gather in the pill while the key is down and land in the window when it is let go, as in the app.
 const key = document.getElementById("key");
 if (key) {
@@ -79,16 +96,40 @@ find?.addEventListener("input", () => {
   for (const r of document.querySelectorAll("#langs tbody tr")) r.hidden = !r.cells[0].textContent.toLowerCase().includes(find.value.trim().toLowerCase());
 });
 
-// Download buttons lead to the releases page until the newest release's own files are known.
-const buttons = document.querySelectorAll("[data-os]");
-if (buttons.length) {
+// Download buttons lead to the releases page until the newest release's own files are known. Then they open the page with
+// the next steps, which starts the download.
+const buttons = document.querySelectorAll("[data-os]"), thanks = document.getElementById("thanks");
+if (buttons.length || thanks) {
   const ends = { mac: ".dmg", win: "-setup.exe", deb: ".deb", appimage: ".AppImage" };
   const ua = navigator.userAgent, os = /iPhone|iPad|Android/.test(ua) ? "" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
-  const main = document.querySelector("[data-download]");
-  if (os) main.textContent = os === "mac" ? "Download for Mac" : "Download for Windows";
-  fetch("https://api.github.com/repos/zameel7/speaknib/releases?per_page=1").then((r) => r.json()).then(([release]) => {
-    const url = (k) => release?.assets.find((a) => a.name.endsWith(ends[k]))?.browser_download_url;
-    buttons.forEach((b) => { if (url(b.dataset.os)) b.href = url(b.dataset.os); });
-    if (os && url(os)) main.href = url(os);
-  }).catch(() => {});
+  const files = fetch("https://api.github.com/repos/zameel7/speaknib/releases?per_page=1").then((r) => r.json()).then(([release]) =>
+    (k) => release?.assets.find((a) => a.name.endsWith(ends[k]))?.browser_download_url).catch(() => () => undefined);
+  if (thanks) {
+    const asked = location.hash.slice(1), kind = ends[asked] ? asked : os || "mac";
+    for (const ol of thanks.querySelectorAll("[data-steps]")) ol.hidden = ol.dataset.steps !== kind;
+    // a reload, or coming back to this page, should not download it again
+    if (ends[asked]) history.replaceState(null, "", location.pathname);
+    files.then((url) => {
+      if (!url(kind)) return;
+      thanks.querySelector("[data-again]").href = url(kind);
+      if (ends[asked]) location.href = url(kind);
+    });
+  } else {
+    const main = document.querySelector("[data-download]");
+    if (os) main.textContent = os === "mac" ? "Download for Mac" : "Download for Windows";
+    files.then((url) => {
+      const lead = (link, k) => {
+        if (!url(k)) return;
+        link.href = url(k);
+        link.addEventListener("click", (e) => {
+          // with a key held, or from its menu, the link is still the file itself
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          location.href = `/thanks/#${k}`;
+        });
+      };
+      buttons.forEach((b) => lead(b, b.dataset.os));
+      if (os) lead(main, os);
+    });
+  }
 }

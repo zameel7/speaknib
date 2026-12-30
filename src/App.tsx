@@ -38,10 +38,17 @@ export function App() {
     );
     // the menu bar and the shortcut change settings too
     const changed = listen("settings", refresh);
+    // from the menu bar
+    const go = listen<{ page: Page; transcript: string | null; error: string | null }>("go", ({ payload: to }) => {
+      setPage(to.page);
+      if (to.page === "history") setViewing(to.transcript ?? undefined);
+      setError(to.error ?? "");
+    });
     return () => {
       window.removeEventListener("focus", refresh);
       off.then((f) => f());
       changed.then((f) => f());
+      go.then((f) => f());
     };
   }, [refresh]);
 
@@ -52,6 +59,18 @@ export function App() {
   const download = (f: string) => {
     setDownloads((all) => ({ ...all, [f]: 0 }));
     return run(api.download(f)).finally(() => setDownloads(({ [f]: _, ...rest }) => rest));
+  };
+  /** One after another, so that the first is ready soonest. */
+  const downloadAll = async (files: string[]) => {
+    setError("");
+    setDownloads((all) => ({ ...all, ...Object.fromEntries(files.map((f) => [f, 0])) }));
+    const failed: unknown[] = [];
+    for (const f of files) {
+      await api.download(f).catch((e) => failed.push(e));
+      setDownloads(({ [f]: _, ...rest }) => rest);
+      await refresh();
+    }
+    if (failed.length) setError(String(failed[0]));
   };
   const show = (id: string) => {
     setViewing(id);
@@ -79,10 +98,10 @@ export function App() {
       <Welcome
         status={status}
         error={error}
-        progress={downloads[model.file]}
+        downloads={downloads}
         refresh={refresh}
-        setLanguage={(m, l) => run(api.setLanguage(m, l))}
-        download={download}
+        speak={(all, not) => run(speak(all, not))}
+        download={downloadAll}
         done={() => run(api.finishOnboarding()).then(() => setWelcome(false))}
       />
     );
@@ -98,6 +117,7 @@ export function App() {
             {id === "record" && record.on && <span className="dot" role="img" aria-label="recording" />}
           </button>
         ))}
+        {status.newer && <button className="update" onClick={() => api.openUpdate()}>Update to {status.newer}</button>}
         <Switcher status={status} run={run} more={() => setPage("languages")} />
       </nav>
       <main>
@@ -123,6 +143,12 @@ export function App() {
       </main>
     </div>
   );
+}
+
+/** Makes these the user's languages, starting with the first. */
+async function speak(all: Language[], not: Language[]) {
+  for (const l of [...all, all[0]]) await api.setLanguage(l.model, l.lang);
+  for (const l of not) await api.forgetLanguage(l.model, l.lang);
 }
 
 /** One click to change language: the ones the user has chosen, and detecting. */
@@ -152,18 +178,32 @@ function Shortcut({ shortcut, language, run }: { shortcut: string; language: boo
 
   useEffect(() => {
     if (!recording) return;
+    // modifiers alone count too, once one of them is let go
+    let chord: string[] = [];
     const down = (e: KeyboardEvent) => {
       e.preventDefault();
       if (e.key === "Escape") return setRecording(false);
-      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
-      const mods = [e.ctrlKey && "Ctrl", e.shiftKey && "Shift", e.altKey && "Alt", e.metaKey && "Super"].filter(Boolean);
+      const mods = [e.ctrlKey && "Ctrl", e.shiftKey && "Shift", e.altKey && "Alt", e.metaKey && "Super"].filter((m) => m !== false);
+      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return void (chord = mods);
+      chord = [];
       // a bare key would be taken from every app; function keys are free
       if (!mods.length && !/^F\d+$/.test(e.code)) return;
       setRecording(false);
       run(api.setShortcut(language, [...mods, e.code].join("+")));
     };
+    const up = () => {
+      if (chord.length > 1) {
+        setRecording(false);
+        run(api.setShortcut(language, chord.join("+")));
+      }
+      chord = [];
+    };
     window.addEventListener("keydown", down);
-    return () => window.removeEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
   }, [recording, language, run]);
 
   return (
@@ -205,6 +245,12 @@ function Dictate({ status, run, setup }: { status: Status; run: (p: Promise<unkn
         </div>
       )}
       <textarea rows={4} placeholder="Click here and try the shortcut" aria-label="Try dictation" />
+      {status.platform === "macos" && (
+        <div className="voices panel">
+          <p><b>{status.settings.dock ? "In the Dock and the menu bar" : "Only in the menu bar"}</b>{status.settings.dock ? "Hide the Dock icon if the one in the menu bar is enough." : "Open this window from the Speaknib icon at the top of your screen."}</p>
+          <button onClick={() => run(api.setDock(!status.settings.dock))}>{status.settings.dock ? "Hide from Dock" : "Show in Dock"}</button>
+        </div>
+      )}
       <button className="link" onClick={setup}>Go through setup again</button>
     </section>
   );
@@ -222,7 +268,12 @@ function useRecording(onError: (e: string) => void) {
 
   useEffect(() => {
     const off = listen<RecordMsg>("record", ({ payload: m }) => {
-      if (m.type === "done") {
+      if (m.type === "started") {
+        setSources(m.sources);
+        setTracks({ mic: EMPTY, system: EMPTY });
+        setSaved(undefined);
+        setOn(true);
+      } else if (m.type === "done") {
         setOn(false);
         setStopping(false);
         setSaved(m.id ?? undefined);
@@ -242,10 +293,6 @@ function useRecording(onError: (e: string) => void) {
 
   const start = (s: Source[]) => {
     onError("");
-    setSources(s);
-    setTracks({ mic: EMPTY, system: EMPTY });
-    setSaved(undefined);
-    setOn(true);
     api.startRecording(s).catch((e) => {
       setOn(false);
       onError(String(e));

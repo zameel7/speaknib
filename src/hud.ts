@@ -29,7 +29,7 @@ function draw(now: number) {
     level *= 0.6;
   }
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#ffb627";
+  ctx.fillStyle = "#d3e3f6";
   for (let i = 0; i < BARS; i++) {
     const v = working ? 0.12 + 0.2 * Math.max(0, Math.sin(now / 130 - i * 0.55)) : (bars[i] ?? 0);
     const h = 6 + 48 * v;

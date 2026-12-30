@@ -16,9 +16,16 @@ use crate::speakers::Listener;
 #[derive(Default)]
 pub struct Recorder(Mutex<Option<Arc<AtomicBool>>>);
 
+impl Recorder {
+    pub fn on(&self) -> bool {
+        self.0.lock().unwrap().is_some()
+    }
+}
+
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 enum Msg {
+    Started { sources: Vec<Source> },
     Commit { source: Source, words: Vec<Word> },
     Partial { source: Source, words: Vec<Word> },
     Level { source: Source, value: f32 },
@@ -39,6 +46,9 @@ pub fn start(app: &AppHandle, sources: Vec<Source>) -> Result<(), String> {
     let stop = Arc::new(AtomicBool::new(false));
     *slot = Some(stop.clone());
     drop(slot);
+    // it can also be started from the menu, with the window closed
+    let _ = app.emit("record", Msg::Started { sources: sources.clone() });
+    show(app, true);
 
     let app = app.clone();
     std::thread::spawn(move || {
@@ -89,9 +99,19 @@ pub fn start(app: &AppHandle, sources: Vec<Source>) -> Result<(), String> {
             state.history.save(&t).map(|()| id).map_err(|e| eprintln!("history: {e}")).ok()
         });
         *state.recorder.0.lock().unwrap() = None;
+        show(&app, false);
         let _ = app.emit("record", Msg::Done { id: id.flatten() });
     });
     Ok(())
+}
+
+/// In the menu, and next to its icon where the system can.
+fn show(app: &AppHandle, on: bool) {
+    crate::refresh_menu(app);
+    if let Some(t) = app.tray_by_id("tray") {
+        let _ = t.set_title(on.then_some("Recording"));
+        let _ = t.set_tooltip(Some(if on { "Speaknib is recording" } else { "Speaknib" }));
+    }
 }
 
 pub fn stop(app: &AppHandle) {

@@ -151,3 +151,35 @@ fn tells_languages_and_speakers_apart() {
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+/// Long talk without pauses, at the speed it is spoken: words must keep coming, and none of it may go missing.
+/// TINYASR_LONG: "model.tzf:language:clip.f32:least words" (16 kHz mono), with TINYASR_MODEL_DIR.
+#[test]
+fn keeps_up_with_long_talk() {
+    let (Some(dir), Ok(long)) = (std::env::var_os("TINYASR_MODEL_DIR"), std::env::var("TINYASR_LONG")) else { return };
+    let [model, lang, clip, least] = long.split(':').collect::<Vec<_>>().try_into().unwrap();
+    let pcm: Vec<f32> = std::fs::read(clip).unwrap().chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect();
+    let store = Store::new(dir.into());
+    store.live(model).unwrap();
+    let (tx, rx) = channel();
+    let start = std::time::Instant::now();
+    std::thread::spawn(move || {
+        for (i, c) in pcm.chunks(320).enumerate() {
+            std::thread::sleep((start + std::time::Duration::from_millis(20 * i as u64)).saturating_duration_since(std::time::Instant::now()));
+            tx.send(c.to_vec()).unwrap();
+        }
+    });
+    let (mut heard, mut behind, mut words) = (0usize, 0f32, Vec::new());
+    let pick = |_: &[f32], _: bool| Ok(Some(Choice { models: store.live(model)?, lang: lang.into() }));
+    live::feed(&rx, 16_000, pick, &AtomicBool::new(false), |u| match u {
+        live::Update::Heard(x) => {
+            behind = behind.max(start.elapsed().as_secs_f32() - heard as f32 / 16_000.0);
+            heard += x.len();
+        }
+        live::Update::Commit(w) => words.extend(w),
+        _ => {}
+    })
+    .unwrap();
+    println!("{} words, at most {behind:.1} s behind", words.len());
+    assert!(behind < 3.0 && words.len() >= least.parse().unwrap());
+}

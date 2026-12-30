@@ -56,7 +56,17 @@ fn hud(app: &AppHandle, h: Hud) {
     let _ = app.emit_to("hud", "hud", h);
 }
 
+impl Dictation {
+    pub fn on(&self) -> bool {
+        self.active.lock().unwrap().is_some()
+    }
+}
+
 pub fn pressed(app: &AppHandle) {
+    pressed_at(app, Instant::now());
+}
+
+pub fn pressed_at(app: &AppHandle, since: Instant) {
     let state = app.state::<App>();
     let mut active = state.dictation.active.lock().unwrap();
     match &*active {
@@ -64,7 +74,7 @@ pub fn pressed(app: &AppHandle) {
         Some(a) if a.held.load(Ordering::Relaxed) => {}
         Some(_) => finish(app, active.take()),
         None => {
-            let a = Active { id: state.next_id(), since: Instant::now(), held: Arc::new(AtomicBool::new(true)), stop: Arc::default(), cancel: Arc::default() };
+            let a = Active { id: state.next_id(), since, held: Arc::new(AtomicBool::new(true)), stop: Arc::default(), cancel: Arc::default() };
             let (id, held, stop, cancel, app) = (a.id, a.held.clone(), a.stop.clone(), a.cancel.clone(), app.clone());
             *active = Some(a);
             std::thread::spawn(move || session(&app, id, &held, &stop, &cancel));
@@ -120,7 +130,7 @@ pub fn toggle(app: &AppHandle) {
     released(app);
 }
 
-fn cancel(app: &AppHandle) {
+pub fn cancel(app: &AppHandle) {
     if let Some(a) = app.state::<App>().dictation.active.lock().unwrap().take() {
         a.cancel.store(true, Ordering::Relaxed);
         a.stop.store(true, Ordering::Relaxed);
@@ -140,6 +150,7 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     let state = app.state::<App>();
     show(app);
     hud(app, if held.load(Ordering::Relaxed) { Hud::Listening } else { Hud::Handsfree });
+    crate::refresh_menu(app);
     let languages = state.languages();
     hud(app, Hud::Language { value: if languages.len() > 1 { "auto".into() } else { languages[0].lang.clone() } });
 
@@ -195,6 +206,7 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
             let _ = keys.unregister("Escape");
         }
     }
+    crate::refresh_menu(app);
     let typed = !out.all.is_empty();
     let note = match (result, out.failed) {
         _ if cancelled => None,

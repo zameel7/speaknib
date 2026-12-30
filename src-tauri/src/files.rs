@@ -13,11 +13,11 @@ use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use tinyasr::{DEFAULT_BEAM, Transcription};
+use tinyasr::Transcription;
 
 use crate::audio::{RATE, Resampler, downmix};
 use crate::language::Choice;
-use crate::live::{Pick, Word};
+use crate::live::{BEAM, Pick, Word};
 
 /// `hear` gets the audio, 16 kHz mono, before the words in it come; `on(new words, seconds transcribed)`. Returns whether it ran to the end (false: cancelled).
 pub fn transcribe(path: &Path, mut pick: impl Pick, cancel: &AtomicBool, mut hear: impl FnMut(&[f32]), mut on: impl FnMut(Vec<Word>, f32)) -> Result<bool, String> {
@@ -25,7 +25,7 @@ pub fn transcribe(path: &Path, mut pick: impl Pick, cancel: &AtomicBool, mut hea
     let mut open = |audio: &[f32], last: bool| -> Result<Option<Transcription>, String> {
         let Some(c) = pick(audio, last)? else { return Ok(None) };
         let c: &Choice = choice.get_or_init(|| c);
-        Transcription::new(&c.models, &c.lang, DEFAULT_BEAM).map(Some)
+        Transcription::new(&c.models, &c.lang, BEAM).map(Some)
     };
     let mut job = open(&[], false)?;
     // audio that waits for the language to be known

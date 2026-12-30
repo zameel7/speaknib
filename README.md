@@ -1,7 +1,7 @@
 <div align="center">
   <img src="src/icon.svg" width="112" alt="" />
   <h1>Speaknib</h1>
-  <p><b>Talk instead of typing, in any app. Your voice never leaves your computer.</b></p>
+  <p><b>Every call, in writing, with who said what. And dictation into any app. Nothing leaves your computer.</b></p>
   <p>
     <a href="https://speaknib.com/">Website</a> ·
     <a href="https://github.com/zameel7/speaknib/releases">Download</a> ·
@@ -59,7 +59,7 @@ Copy any transcript, or save it as text, SRT or VTT subtitles.
 
 ## Privacy
 
-Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network requests are the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
+Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network requests are a daily look at GitHub for a new version, which you can turn off in the menu, and the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
 
 ## Languages
 

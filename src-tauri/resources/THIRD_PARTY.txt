@@ -231,7 +231,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 The wordmark is drawn from Manjari, Copyright 2018 The Manjari Project Authors, SIL Open Font License 1.1.
-Headlines are set in Gabarito, Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito), SIL Open Font License 1.1.
+Headlines are set in Newsreader, Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader), and other text in Atkinson Hyperlegible Next, Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next), both SIL Open Font License 1.1.
+The design follows Rabeeh T A's Speaknib for Android.
 The license: https://openfontlicense.org
 
 Telling speakers apart uses WeSpeaker's ResNet34-LM model, trained on VoxCeleb, downloaded on request and used unchanged:

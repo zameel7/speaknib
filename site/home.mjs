@@ -8,9 +8,9 @@ const NAMES = [["English", "en"], ["Español", "es"], ["हिन्दी", "hi
 
 export const home = ({ ROOT, REPO, guides, faq, langs, esc }) => `
 <section class="hero"><div class="wrap">
-<h1 id="headline" aria-label="Talk instead of typing."><span aria-hidden="true">${letters("Talk instead")}<br><span class="last">${letters("of typing.")}${nib}</span></span></h1>
+<h1 id="headline" aria-label="Every call, in writing."><span aria-hidden="true">${letters("Every call,")}<br><span class="last">${letters("in writing.")}${nib}</span></span></h1>
 <div class="intro">
-<p>Hold a key, say it, let go. Speaknib types it into whatever app you're using. It all happens on your computer, so your voice never leaves it.</p>
+<p>Speaknib writes down your meetings while people talk, and shows who said what. No bot joins the call, and nothing is uploaded.</p>
 <div>
 <p class="row"><a class="btn" data-download href="#download">Download Speaknib</a><a class="btn line" href="${REPO}">View on GitHub</a></p>
 <p class="fine">Free and open source, for macOS, Windows and Linux.</p>
@@ -18,36 +18,35 @@ export const home = ({ ROOT, REPO, guides, faq, langs, esc }) => `
 </div>
 </div></section>
 
-<section class="try"><div class="wrap">
-<h2>It types where your cursor is</h2>
-<p class="lead">Pick a window, then hold the key below.</p>
-<div class="apps" id="apps">
-<button type="button" class="app" aria-pressed="true" data-say="Running ten minutes late. Order me whatever you're having."><b>Message</b><span class="bubble">Table's ready, where are you?</span><span class="field"></span></button>
-<button type="button" class="app" aria-pressed="false" data-say="Hi Sara, the draft looks good. Could you move the launch to the second week of March and send it round again?"><b>Email</b><span class="meta">To: Sara<br>Subject: Launch draft</span><span class="field"></span></button>
-<button type="button" class="app" aria-pressed="false" data-say="For Saturday: rice, lemons, two kilos of onions, and candles. Ask Noor about chairs."><b>Notes</b><span class="field"></span></button>
-</div>
-<div class="talk"><div class="hud"><p id="said"></p><div class="pill" id="pill">${nib}<span class="bars">${"<i></i>".repeat(22)}</span><span id="state">Ready</span></div></div>
-<button type="button" class="key" id="key">Hold to talk</button>
-<p class="fine">A simulation: this page doesn't use your microphone. In the app the key is Ctrl+Shift+Space, and you can change it.</p></div>
-<p class="sr" aria-live="polite" id="live"></p>
+<section class="call"><div class="wrap">
+<div class="side"><h2>Who said what, as they say it</h2>
+<p>Speaknib hears your microphone and your computer's sound at the same time, and keeps them apart. Then it tells the other voices from each other, so you can put a name to each.</p>
+<div class="names-for"><p id="names-label">Try it: name the voices</p>
+<label>Speaker 1 <input data-voice="1" placeholder="Speaker 1" maxlength="24" autocomplete="off"></label>
+<label>Speaker 2 <input data-voice="2" placeholder="Speaker 2" maxlength="24" autocomplete="off"></label></div>
+<p class="note">Telling voices apart takes one extra download, 27 MB. It can mix people up when they talk over each other or say only a word or two.</p></div>
+<ol class="lanes" id="lanes">
+<li class="you"><b>You</b><time>00:02</time><p>Can everyone see the plan? I'd like to settle the date today.</p></li>
+<li><b data-name="1">Speaker 1</b><time>00:07</time><p>Yes. Thursday works for us if the venue confirms by noon.</p></li>
+<li class="two"><b data-name="2">Speaker 2</b><time>00:12</time><p>I'll call them right after this and write to you both.</p></li>
+<li class="you"><b>You</b><time>00:16</time><p>Good. Then Thursday it is, and I'll send the invitations.</p></li>
+<li><b data-name="1">Speaker 1</b><time>00:21</time><p>Perfect. I'll book the train.</p></li>
+</ol>
 </div></section>
 
-<section class="call"><div class="wrap">
-<div class="side"><h2>Calls, written down as they happen</h2>
-<p>Speaknib listens to your microphone and your computer's sound at the same time, and keeps them apart. You see who said what, and you can put names to the voices.</p>
-<p>Nothing joins the meeting, so it works with any calling app. Do tell people you're recording.</p>
-<p><a href="${ROOT}/guides/record-meetings-without-a-bot/">How to record a call without a bot</a></p></div>
-<ol class="lanes">
-<li class="you"><b>You</b><time>00:02</time><p>Can everyone see the plan? I'd like to settle the date today.</p></li>
-<li><b>Others</b><time>00:07</time><p>Yes. Thursday works for us if the venue confirms by noon.</p></li>
-<li><b>Others</b><time>00:12</time><p>I'll call them after this.</p></li>
-<li class="you"><b>You</b><time>00:15</time><p>Good. Then Thursday it is, and I'll send the invitations.</p></li>
+<section class="steps"><div class="wrap">
+<h2>Three clicks, any calling app</h2>
+<ol>
+<li><h3>Choose Call, press Record</h3><p>Zoom, Google Meet, Teams, Slack, WhatsApp: it listens to your computer, not to the app, so there's nothing to connect and no extra guest in the list. Tell people you're recording.</p></li>
+<li><h3>Talk</h3><p>The words appear while people speak. Wear headphones, so that your microphone doesn't hear the others too.</p></li>
+<li><h3>Press Stop</h3><p>The transcript is saved on your computer. Name the voices, copy it, or save it as text or subtitles. The sound itself is never kept.</p></li>
 </ol>
+<p><a href="${ROOT}/guides/record-meetings-without-a-bot/">The full guide to recording a call without a bot</a></p>
 </div></section>
 
 <section class="files"><div class="wrap">
 <div><h2>Drop in a recording, take out the words</h2>
-<p>Interviews, lectures, voice notes, videos. Speaknib transcribes the file on your machine and saves plain text or subtitles that any player can read.</p>
+<p>Meetings you already recorded, interviews, lectures, voice notes, videos. Speaknib transcribes the file on your machine, with the same names for each voice, and saves plain text or subtitles that any player can read.</p>
 <p><a href="${ROOT}/guides/make-srt-subtitles/">How to make subtitles from a video</a></p></div>
 <figure><figcaption>interview.srt</figcaption><pre>1
 00:00:01,200 --> 00:00:04,650
@@ -59,12 +58,26 @@ Nobody came for a week. Then it snowed,
 and we were the only place with the lights on.</pre></figure>
 </div></section>
 
+<section class="try"><div class="wrap">
+<h2>Between calls, it types for you</h2>
+<p class="lead">Hold a key, talk, and your words land where your cursor is, in any app. Pick a window, then hold the key below.</p>
+<div class="apps" id="apps">
+<button type="button" class="app" aria-pressed="true" data-say="Running ten minutes late. Order me whatever you're having."><b>Message</b><span class="bubble">Table's ready, where are you?</span><span class="field"></span></button>
+<button type="button" class="app" aria-pressed="false" data-say="Hi Sara, the draft looks good. Could you move the launch to the second week of March and send it round again?"><b>Email</b><span class="meta">To: Sara<br>Subject: Launch draft</span><span class="field"></span></button>
+<button type="button" class="app" aria-pressed="false" data-say="For Saturday: rice, lemons, two kilos of onions, and candles. Ask Noor about chairs."><b>Notes</b><span class="field"></span></button>
+</div>
+<div class="talk"><div class="hud"><p id="said"></p><div class="pill" id="pill">${nib}<span class="bars">${"<i></i>".repeat(22)}</span><span id="state">Ready</span></div></div>
+<button type="button" class="key" id="key">Hold to talk</button>
+<p class="fine">A simulation: this page doesn't use your microphone. In the app the key is Ctrl+Shift+Space, and you can change it.</p></div>
+<p class="sr" aria-live="polite" id="live"></p>
+</div></section>
+
 <section class="stays"><div class="wrap">
 <h2>What leaves your computer</h2>
 <dl>
+<div><dt>Your calls</dt><dd>Nothing. They are written down on your computer, and the transcripts stay on your disk until you delete them.</dd></div>
 <div><dt>Your voice</dt><dd>Never. It is turned into text in memory, then forgotten. No audio is saved.</dd></div>
 <div><dt>What you dictate</dt><dd>Goes to the app you're typing in, and nowhere else. Speaknib keeps no copy.</dd></div>
-<div><dt>Recordings and files</dt><dd>Their transcripts stay on your disk until you delete them.</dd></div>
 <div><dt>One download</dt><dd>The first time you choose a language, Speaknib fetches its speech model, about 30 to 40 MB. After that you can switch off the internet.</dd></div>
 </dl>
 <p>You don't have to take our word for it: <a href="${REPO}">read the code</a>.</p>
@@ -72,6 +85,17 @@ and we were the only place with the lights on.</pre></figure>
 
 <section class="versus"><div class="wrap">
 <h2>How it compares</h2>
+<h3>For calls</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th></th><th scope="col">Speaknib</th><th scope="col"><a href="${ROOT}/compare/otter/">Otter</a></th></tr></thead>
+<tbody>
+<tr><th scope="row">Price</th><td>Free</td><td>Free plan, or Pro at $16.99 a month</td></tr>
+<tr><th scope="row">Limits</th><td>None</td><td>Free plan: 300 minutes a month, 30 per conversation</td></tr>
+<tr><th scope="row">Languages</th><td>More than 70</td><td>17</td></tr>
+<tr><th scope="row">Can attend a call without you</th><td>No</td><td>Yes, on Zoom, Teams and Google Meet</td></tr>
+<tr><th scope="row">Shared notes for a team</th><td>No, you send the text yourself</td><td>Yes</td></tr>
+</tbody></table></div>
+<h3>For dictation</h3>
 <div class="scroll" tabindex="0"><table>
 <thead><tr><th></th><th scope="col">Speaknib</th><th scope="col"><a href="${ROOT}/compare/wispr-flow/">Wispr Flow</a></th><th scope="col"><a href="${ROOT}/compare/superwhisper/">Superwhisper</a></th><th scope="col"><a href="${ROOT}/compare/macwhisper/">MacWhisper</a></th></tr></thead>
 <tbody>
@@ -81,7 +105,7 @@ and we were the only place with the lights on.</pre></figure>
 <tr><th scope="row">Cleans up what you say with AI</th><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
 <tr><th scope="row">Open source</th><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
 </tbody></table></div>
-<p class="fine">From each maker's website on 30 December 2026. If you want your words rewritten and polished, or need it on your phone, the others do that and Speaknib doesn't.</p>
+<p class="fine">From each maker's website on 30 December 2026. If you want a written summary of the meeting, if you want your words rewritten and polished, or need it on your phone, the others do that and Speaknib doesn't.</p>
 </div></section>
 
 <section class="langs"><div class="wrap">

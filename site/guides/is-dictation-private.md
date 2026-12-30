@@ -34,6 +34,6 @@ If it still works, the speech is being recognized on your device. That doesn't p
 
 ## What Speaknib connects to
 
-One thing: Hugging Face, a site that hosts speech models, when you choose to download a language or the speaker labels. It has no accounts, no analytics and no crash reports. You can confirm that in [the source code](https://github.com/zameel7/speaknib).
+Two things. Hugging Face, a site that hosts speech models, when you choose to download a language or the speaker labels. And GitHub, once a day, to ask whether there is a newer version, which you can turn off. The app has no accounts, no analytics and no crash reports. The [privacy policy](/privacy/) has the details. You can confirm that in [the source code](https://github.com/zameel7/speaknib).
 
 Remember that the app you dictate *into* has its own rules. If you dictate an email, your email provider gets the email.

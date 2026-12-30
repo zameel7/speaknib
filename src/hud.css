@@ -1,6 +1,6 @@
-@font-face { font-family: Gabarito; src: url(fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; }
+@font-face { font-family: Atkinson; src: url(fonts/atkinson.woff2) format("woff2"); font-weight: 200 800; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; cursor: default; user-select: none; }
-#hud { height: 100%; box-sizing: border-box; padding: 0 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; font: 500 15px/1.45 system-ui, sans-serif; color: #fff; }
+#hud { height: 100%; box-sizing: border-box; padding: 0 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; font: 500 15px/1.45 Atkinson, system-ui, sans-serif; color: #fff; }
 #pill, #text { background: #141414; border: 1px solid #3a3a3a; box-shadow: 0 6px 14px rgb(0 0 0 / 0.3); }
 #pill { display: flex; align-items: center; gap: 12px; height: 46px; box-sizing: border-box; padding: 0 18px 0 14px; border-radius: 23px; transform-origin: 50% 100%; animation: rise 0.22s cubic-bezier(0.2, 1.2, 0.4, 1); }
 .idle #pill { display: none; }
@@ -8,7 +8,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 #nib { width: 24px; height: 24px; flex: none; fill: #ffb627; }
 #slit { stroke: #141414; stroke-width: 34; } #eye { fill: #141414; transition: r 0.08s linear; }
 #wave { width: 132px; height: 28px; }
-#label { font: 600 14px Gabarito, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #d0d0d0; white-space: nowrap; }
+#label { font: 600 14px Atkinson, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #d0d0d0; white-space: nowrap; }
 #tick { display: none; width: 22px; height: 22px; fill: none; stroke: #ffb627; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; animation: draw 0.25s ease-out; }
 @keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 #text { margin: 0; max-width: 480px; box-sizing: border-box; padding: 10px 18px; border-radius: 18px; }
@@ -17,9 +17,9 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .handsfree #pill { border-color: #ffb627; }
 .typed #wave, .cancelled #wave, .note #wave, .note #nib { display: none; }
 .typed #tick { display: block; } .typed #text, .cancelled #text, .note #text { display: none; }
-.note #pill { height: auto; min-height: 46px; padding: 10px 20px; } .note #label { white-space: normal; max-width: 440px; font: 500 15px/1.4 system-ui, sans-serif; color: #fff; }
+.note #pill { height: auto; min-height: 46px; padding: 10px 20px; } .note #label { white-space: normal; max-width: 440px; font: 500 15px/1.4 Atkinson, system-ui, sans-serif; color: #fff; }
 @media (prefers-reduced-motion: reduce) { #pill, #tick { animation: none; } }
-#language { display: none; font: 500 13px system-ui, sans-serif; color: #a8a8a8; white-space: nowrap; }
+#language { display: none; font: 500 13px Atkinson, system-ui, sans-serif; color: #a8a8a8; white-space: nowrap; }
 .listening #language, .handsfree #language { display: block; }
 .switched #wave, .switched #text { display: none; }
 .switched #label { font-size: 16px; color: #fff; }

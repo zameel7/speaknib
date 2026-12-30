@@ -11,6 +11,10 @@ use tinyasr::{Event, Options, Session};
 use crate::audio::{RATE, Resampler, Source, capture};
 use crate::language::Choice;
 
+/// Greedy. The engine's wider search can return nothing for long stretches of quick speech, and a recording then
+/// loses whole sentences: https://github.com/dkaraush/tinyasr/issues/91
+pub const BEAM: usize = 1;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Word {
     pub text: String,
@@ -88,7 +92,7 @@ pub fn feed(rx: &Receiver<Vec<f32>>, rate: u32, mut pick: impl Pick, stop: &Atom
                 if let Some(c) = pick(&waiting, last)? {
                     let c: &Choice = choice.get_or_init(|| c);
                     on(Update::Language(&c.lang));
-                    let mut s = Session::new(&c.models, &c.lang, Options::default())?;
+                    let mut s = Session::new(&c.models, &c.lang, Options { beam: BEAM, low_cpu: true, ..Options::default() })?;
                     s.push(&std::mem::take(&mut waiting)).into_iter().for_each(|e| send(e, on));
                     session = Some(s);
                 }
@@ -122,7 +126,10 @@ pub fn feed(rx: &Receiver<Vec<f32>>, rate: u32, mut pick: impl Pick, stop: &Atom
             let loud = chunk.iter().fold(0f32, |a, b| a.max(b.abs()));
             peak = peak.max(loud);
             on(Update::Level(loud.min(1.0)));
-            take(&resampler.push(&chunk), false, &mut on)?;
+            // in pieces: after a slow moment the words still come one by one, not when all of it is done
+            for piece in resampler.push(&chunk).chunks(RATE as usize / 2) {
+                take(piece, false, &mut on)?;
+            }
         }
         if deadline.is_some_and(|d| Instant::now() >= d) {
             break;
