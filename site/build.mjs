@@ -210,7 +210,7 @@ page("/", {
     { "@type": "WebSite", name: "Speaknib", url: SITE + "/" },
     { "@type": "Organization", name: "Speaknib", url: SITE + "/", logo: `${SITE}/icon-512.png`, sameAs: [REPO] },
   ],
-  body: home({ ROOT, REPO, guides, faq, langs, esc }),
+  body: home({ ROOT, REPO, faq, langs, esc }),
 });
 page("/404.html", { title: "Page not found | Speaknib", description: "This page doesn't exist.", index: false, body: `<div class="wrap page"><h1>There's no page here</h1><p class="lead">It may have moved. Try the <a href="${ROOT}/guides/">guides</a> or the <a href="${ROOT}/">home page</a>.</p></div>` });
 

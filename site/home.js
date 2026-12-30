@@ -231,7 +231,7 @@ const pushBars = (bars, loud) => {
   });
 }
 
-// What a few years of dictation cost, and the two tables.
+// What a few years of dictation cost.
 {
   const years = $("#years"), rows = $$("#bill b[data-year]"), most = 144 * 5;
   const show = () => {
@@ -245,11 +245,6 @@ const pushBars = (bars, loud) => {
   };
   years.addEventListener("input", show);
   show();
-  const tables = $$("[data-table]");
-  tables.forEach((t) => t.addEventListener("click", () => {
-    press(tables, t);
-    tables.forEach((x) => ($(`#${x.dataset.table}`).hidden = x !== t));
-  }));
 }
 
 // The call: while it runs there is you and the others. When it is stopped, each voice gets its own name.
@@ -296,27 +291,6 @@ const pushBars = (bars, loud) => {
     label();
   }));
   onceSeen(rec, play);
-}
-
-// A recording is dropped in, and its words come out.
-{
-  const drop = $("#drop"), chip = $("#chip"), parts = $$("pre span", drop);
-  let busy = false;
-  const go = async () => {
-    if (busy) return;
-    busy = true;
-    drop.classList.remove("busy");
-    parts.forEach((p) => p.classList.remove("on"));
-    chip.classList.add("in");
-    await wait(650);
-    drop.classList.add("busy");
-    for (const p of parts) { await wait(1000); p.classList.add("on"); }
-    await wait(700);
-    chip.classList.remove("in");
-    busy = false;
-  };
-  chip.addEventListener("click", go);
-  onceSeen(drop, go);
 }
 
 $("#net").addEventListener("click", ({ currentTarget: b }) => {

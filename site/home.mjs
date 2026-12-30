@@ -15,10 +15,10 @@ const LAPTOP = icon('<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M
 const STORES = { ios: "", android: "" };
 const devices = [["mac", "Mac", LAPTOP], ["win", "Windows", WINDOW], ["deb", "Linux", SHELL], ["ios", "iPhone and iPad", PHONE], ["android", "Android", PHONE]];
 const ready = (os) => os in STORES ? STORES[os] : "#download";
-const ASKED = ["Is Speaknib really free?", "Does it work without the internet?", "Does it send my voice anywhere?", "Which devices does it run on?", "Does it fix my grammar or remove \"um\"?", "Can it tell speakers apart?", "Who makes it?"];
-const READ = ["telegram-speech-model", "speaking-vs-typing-speed", "dictation-for-sore-hands", "is-dictation-private"];
+const ASKED = ["Is Speaknib really free?", "Does it work without the internet?", "Does it send my voice anywhere?", "Which devices does it run on?", "Does it fix my grammar or remove \"um\"?", "Who makes it?"];
 
-export const home = ({ ROOT, REPO, guides, faq, langs, esc }) => `
+
+export const home = ({ ROOT, REPO, faq, langs, esc }) => `
 <section class="hero"><div class="wrap">
 <h1>Free dictation that <br>stays on your device.</h1>
 <div class="intro">
@@ -76,10 +76,9 @@ export const home = ({ ROOT, REPO, guides, faq, langs, esc }) => `
 
 <section class="race"><div class="wrap">
 <h2>Three times faster than thumbs</h2>
-<p class="lead">On a phone, people type about 52 words a minute. Talking, they manage 153. Here is what that looks like, at real speed.</p>
 <div class="tracks">
-<div><h3>Phone keyboard</h3><p class="wpm">52 words a minute</p><p class="line" data-speed="52"></p><p class="time"><b>0.0</b> seconds</p></div>
-<div class="fast"><h3>Talking</h3><p class="wpm">153 words a minute</p><p class="line" data-speed="153"></p><p class="time"><b>0.0</b> seconds</p></div>
+<div><h3>Phone keyboard</h3><p class="wpm">52 <small>words a minute</small></p><p class="line" data-speed="52"></p><p class="time"><b>0.0</b> seconds</p></div>
+<div class="fast"><h3>Talking</h3><p class="wpm">153 <small>words a minute</small></p><p class="line" data-speed="153"></p><p class="time"><b>0.0</b> seconds</p></div>
 </div>
 <p><button type="button" class="btn line" id="again">Race again</button></p>
 <p class="fine">English, in <a href="https://arxiv.org/abs/1608.07323">a study by Stanford, the University of Washington and Baidu</a>. On a computer keyboard the gap is smaller, about twice as fast for a quick typist.</p>
@@ -88,52 +87,30 @@ export const home = ({ ROOT, REPO, guides, faq, langs, esc }) => `
 <section class="langs"><div class="wrap">
 <h2>More than 70 languages, from a model Telegram gave away</h2>
 <div class="hello"><p id="hello" lang="en">How are you today?</p><p class="fine" id="size">Pick a language</p></div>
-<div class="names" role="group" aria-label="Languages">${NAMES.map(([n, l, en, say], i) => {
+<div class="names" role="group" aria-label="Languages">${NAMES.slice(0, 13).map(([n, l, en, say], i) => {
   const row = langs.find((x) => x.name.startsWith(en));
   if (!row) throw new Error("no such language in the table: " + en);
   return `<button type="button" lang="${l}" aria-pressed="${i === 0}" data-say="${esc(say)}" data-size="${en}, one download of ${row.size} MB"${RTL.includes(l) ? " data-rtl" : ""}>${n}</button>`;
 }).join("")}</div>
-<p class="lead">Telegram trained TinyASR for its own apps, then published it for everyone. Speaknib puts it in every app you type in. Choose the languages you speak, and it can work out which one it's hearing.</p>
 <p><a href="${ROOT}/guides/telegram-speech-model/">About the model</a> &nbsp; <a href="${ROOT}/languages/">All languages, with accuracy for each</a></p>
 </div></section>
 
 <section class="versus" id="compare"><div class="wrap">
-<h2>What the others cost</h2>
+<h2>What the others charge</h2>
 <div class="bill" id="bill"><label for="years">Dictate for <b id="for">3 years</b></label><input type="range" id="years" min="1" max="5" value="3">
 <ul><li><span>Wispr Flow</span><i></i><b data-year="144">$432</b></li><li><span>Superwhisper</span><i></i><b data-year="84.99" data-once="249.99">$250</b></li><li class="us"><span>Speaknib</span><i></i><b data-year="0">$0</b></li></ul>
 <p class="fine">Their paid plans at today's prices: Wispr Flow Pro at $12 a month billed yearly, Superwhisper Pro at $84.99 a year, or $249.99 once when that is cheaper. Both have free plans with less in them.</p></div>
-<div class="pick" role="group" aria-label="Compare for"><button type="button" aria-pressed="true" data-table="vs-dictation">For dictation</button><button type="button" aria-pressed="false" data-table="vs-calls">For calls</button></div>
-<p class="fine swipe">Swipe the table to see the others.</p>
-<div class="scroll" id="vs-dictation" tabindex="0" role="region" aria-label="Compared for dictation"><table>
-<thead><tr><td></td><th scope="col">Speaknib</th><th scope="col"><a href="${ROOT}/compare/wispr-flow/">Wispr Flow</a></th><th scope="col"><a href="${ROOT}/compare/superwhisper/">Superwhisper</a></th><th scope="col"><a href="${ROOT}/compare/macwhisper/">MacWhisper</a></th></tr></thead>
-<tbody>
-<tr><th scope="row">Price</th><td>Free</td><td>$15 a month, or $12 a month billed yearly</td><td>$8.49 a month, $84.99 a year, or $249.99 once</td><td>€64 once</td></tr>
-<tr><th scope="row">Without paying</th><td>Everything</td><td>A limited number of words a week</td><td>Unlimited dictation with smaller local models</td><td>A free version</td></tr>
-<tr><th scope="row">Where speech is processed</th><td>Your device</td><td>Their cloud</td><td>Your device, or cloud models in Pro</td><td>Your Mac, or cloud if you choose</td></tr>
-<tr><th scope="row">Runs on</th><td>Mac, Windows, Linux. Phones soon</td><td>Mac, Windows, Linux, phones</td><td>Mac, Windows, Linux, phones</td><td>Mac</td></tr>
-<tr><th scope="row">Rewrites your words with AI</th><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><th scope="row">Open source</th><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
-</tbody></table></div>
-<div class="scroll" id="vs-calls" tabindex="0" role="region" aria-label="Compared for calls" hidden><table>
-<thead><tr><td></td><th scope="col">Speaknib</th><th scope="col"><a href="${ROOT}/compare/otter/">Otter</a></th></tr></thead>
-<tbody>
-<tr><th scope="row">Price</th><td>Free</td><td>Free plan, or Pro at $16.99 a month before discounts</td></tr>
-<tr><th scope="row">Limits</th><td>None</td><td>Free plan: 300 minutes a month, 30 per conversation</td></tr>
-<tr><th scope="row">Languages</th><td>More than 70</td><td>17</td></tr>
-<tr><th scope="row">Can attend a call without you</th><td>No</td><td>Yes, on Zoom, Teams and Google Meet</td></tr>
-<tr><th scope="row">Shared notes for a team</th><td>No, you send the text yourself</td><td>Yes</td></tr>
-</tbody></table></div>
-<p class="fine">From each maker's website on 30 December 2026. If you want your words rewritten, or a written summary of a meeting, the others do that and Speaknib doesn't. Other free, open source dictation apps exist too, such as <a href="https://github.com/cjpais/Handy">Handy</a>. Speaknib's downloads are much smaller, and it also writes down calls.</p>
+<p><a href="${ROOT}/compare/">Compare them feature by feature</a></p>
 </div></section>
 
 <section class="call" id="calls"><div class="wrap">
 <div class="side"><h2>It writes down your calls too</h2>
 <p>On your computer, press Record before a Zoom, Meet or Teams call. Speaknib hears your microphone and your computer's sound, and keeps them apart. No bot joins, and nothing is uploaded.</p>
-<p>The words appear while people talk. When you stop, it tells the other voices from each other, so you can put a name to each.</p>
+<p>When you stop, it tells the other voices apart, so you can name them. Recordings you already have work too: drop in a file, and take out <a href="${ROOT}/guides/make-srt-subtitles/">text or subtitles</a>.</p>
 <div class="names-for"><p id="names-label">Try it: name the voices</p>
 <label>Speaker 1 <input data-voice="1" placeholder="Speaker 1" maxlength="24" autocomplete="off"></label>
 <label>Speaker 2 <input data-voice="2" placeholder="Speaker 2" maxlength="24" autocomplete="off"></label></div>
-<p class="note">Telling voices apart takes one extra download, 27 MB, and it can mix people up. Tell people you're recording. <a href="${ROOT}/guides/record-meetings-without-a-bot/">How to record a call without a bot</a></p></div>
+<p class="note">It can mix people up. Tell people you're recording. <a href="${ROOT}/guides/record-meetings-without-a-bot/">How to record a call without a bot</a></p></div>
 <div><div class="rec" id="rec"><i></i><span id="rec-state">A sample call</span><span class="bars" aria-hidden="true">${"<i></i>".repeat(16)}</span><button type="button" id="stop">Play the call</button></div>
 <ol class="lanes" id="lanes">
 <li class="you"><b>You</b><time>00:02</time><p>Can everyone see the plan? I'd like to settle the date today.</p></li>
@@ -144,43 +121,15 @@ export const home = ({ ROOT, REPO, guides, faq, langs, esc }) => `
 </ol></div>
 </div></section>
 
-<section class="files"><div class="wrap">
-<div><h2>Drop in a recording, take out the words</h2>
-<p>Meetings you already recorded, interviews, lectures, voice notes, videos. Speaknib transcribes the file on your machine, with the same names for each voice, and saves plain text or subtitles that any player can read.</p>
-<p><a href="${ROOT}/guides/make-srt-subtitles/">How to make subtitles from a video</a></p></div>
-<div class="drop" id="drop"><button type="button" class="chip" id="chip" aria-label="Drop interview.mp3 in again"><span class="bars" aria-hidden="true">${[9, 16, 24, 12, 20, 28, 14, 22, 10].map((h) => `<i style="height:${h}px"></i>`).join("")}</span>interview.mp3</button>
-<figure><figcaption>interview.srt</figcaption><p class="load"><i></i></p><pre><span>1
-00:00:01,200 --> 00:00:04,650
-We opened the bakery in the middle of winter.
-
-</span><span>2
-00:00:05,300 --> 00:00:08,900
-Nobody came for a week. Then it snowed,
-and we were the only place with the lights on.</span></pre></figure></div>
-</div></section>
-
 <section class="stays" id="privacy"><div class="wrap">
 <div class="net"><h2>Go on, turn off the internet</h2><button type="button" role="switch" aria-checked="true" id="net" aria-label="Internet"><i></i></button></div>
 <ul class="works"><li>Dictation <b data-off="Still works">Works</b></li><li>Calls and files <b data-off="Still work">Work</b></li><li>Languages you have <b data-off="Still work">Work</b></li><li>A new language <b data-off="Waits for the internet">Downloads once</b></li></ul>
-<h3>What leaves your device</h3>
-<dl>
-<div><dt>Your voice</dt><dd>Never. It is turned into text in memory, then forgotten. No audio is saved.</dd></div>
-<div><dt>What you dictate</dt><dd>Goes to the app you're typing in. Speaknib sends it nowhere.</dd></div>
-<div><dt>Your calls</dt><dd>Nothing. The transcripts stay on your disk until you delete them.</dd></div>
-<div><dt>Downloads</dt><dd>The app fetches a speech model once for each language you choose. On a computer it also asks GitHub once a day for a newer version, and you can turn that off.</dd></div>
-</dl>
-<p>You don't have to take our word for it: <a href="${REPO}">read the code</a>.</p>
+<p>Your voice is turned into text in memory, then forgotten. <a href="${ROOT}/privacy/">What the app saves and connects to</a>, or <a href="${REPO}">read the code</a>.</p>
 </div></section>
 
 <section class="ask"><div class="wrap">
 <h2>Questions</h2>
 <div>${ASKED.map((q) => faq.find((f) => f.q === q)).map((f) => `<details><summary>${esc(f.q)}</summary>${f.a}</details>`).join("")}<p><a href="${ROOT}/faq/">More questions</a></p></div>
-</div></section>
-
-<section class="read"><div class="wrap">
-<h2>Worth reading</h2>
-<ul class="index">${READ.map((slug) => guides.find((g) => g.slug === slug)).map((g) => `<li><a href="${ROOT}${g.path}"><b>${esc(g.h1 ?? g.title)}</b><span>${esc(g.description)}</span></a></li>`).join("")}</ul>
-<p><a href="${ROOT}/guides/">All guides</a></p>
 </div></section>
 
 <section class="get" id="download"><div class="wrap">
