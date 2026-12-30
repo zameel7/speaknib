@@ -49,7 +49,7 @@ export function Home(p: Setup) {
         <View style={[h.tabs, { borderColor: c.line, paddingBottom: inset.bottom + 6 }]}>
           {TABS.map(([id, name]) => (
             <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === page }} onPress={() => setPage(id)} style={h.tab}>
-              <View style={[h.pill, id === page && { backgroundColor: SKY }]}><Icon name={id} size={20} color={id === page ? INK : c.soft} /></View>
+              <View style={[h.pill, { backgroundColor: id === page ? SKY : "transparent" }]}><Icon name={id} size={20} color={id === page ? INK : c.soft} /></View>
               <Label color={id === page ? c.ink : c.soft} style={h.name}>{name}</Label>
             </Pressable>
           ))}
@@ -242,7 +242,7 @@ const h = sized({
   next: { marginTop: 16 },
   tabs: { flexDirection: "row", borderTopWidth: 1, paddingTop: 8, width: "100%", maxWidth: 560, alignSelf: "center" },
   tab: { flex: 1, alignItems: "center", gap: 2, minHeight: 50 },
-  pill: { borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6 },
+  pill: { borderRadius: 16, overflow: "hidden", paddingHorizontal: 18, paddingVertical: 6 },
   name: { fontSize: 12, lineHeight: 17 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 },
   try: { minHeight: 104, borderWidth: 0, paddingHorizontal: 0, paddingBottom: 0, textAlignVertical: "top", lineHeight: 24 },

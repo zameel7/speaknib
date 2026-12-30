@@ -327,9 +327,9 @@ function Names({ next }: { next: () => void }) {
         <Body color={c.soft} style={w.lead}>Speech apps guess at names. If Speaknib knows who you know, it writes them the way you do.</Body>
         <Card>
           <Label>without your contacts</Label>
-          <Body color={c.soft} style={w.example}>Tell Zamil I’m on my way</Body>
+          <Body color={c.soft} style={w.example}>Tell Pria I’m on my way</Body>
           <Label style={w.second}>with them</Label>
-          <Body style={w.example}>Tell Zameel I’m on my way</Body>
+          <Body style={w.example}>Tell Priya I’m on my way</Body>
         </Card>
         <View style={[w.points, w.list]}>
           <Point>Only names are read. No numbers, emails or photos.</Point>
