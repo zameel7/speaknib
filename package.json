@@ -9,7 +9,6 @@
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "build:mac": "APPLE_SIGNING_IDENTITY=\"${APPLE_SIGNING_IDENTITY:-Developer ID Application}\" tauri build --bundles app",
-    "release:mac": "sh scripts/release-mac.sh",
     "site:deploy": "node site/build.mjs && cd site && cf deploy dist"
   },
   "dependencies": {

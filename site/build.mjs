@@ -15,7 +15,7 @@ const date = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", mo
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png"]) cpSync(join(here, f), join(out, f), { recursive: true });
+for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "home.css", "home.js", "art-walk.webp", "art-ride.webp", "art-meet.webp"]) cpSync(join(here, f), join(out, f), { recursive: true });
 
 function load(dir) {
   return readdirSync(join(here, dir)).filter((f) => f.endsWith(".md")).map((f) => {
@@ -54,13 +54,13 @@ function page(path, { title, description, body, type = "website", ld = [], updat
 ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="Speaknib">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: every call, in writing"><meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#d3e3f6">
+<meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=5"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: free dictation that stays on your device"><meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${ROOT}/favicon.ico" sizes="48x48"><link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${ROOT}/apple-touch-icon.png"><link rel="manifest" href="${ROOT}/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Speaknib guides" href="${ROOT}/feed.xml">
-<link rel="preload" href="${ROOT}/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${ROOT}/style.css">
+<link rel="preload" href="${ROOT}/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${ROOT}/style.css">${path === "/" ? `<link rel="stylesheet" href="${ROOT}/home.css">` : ""}
 ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...d }).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>
 <body${path === "/" ? ' class="home"' : ""}>
@@ -69,6 +69,7 @@ ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context
 <a class="brand" href="${ROOT}/">${nib}<i role="img" aria-label="Speaknib"></i></a>
 <button class="menu" popovertarget="nav">Menu</button>
 <nav id="nav" popover aria-label="Main"><a href="${ROOT}/guides/">Guides</a><a href="${ROOT}/compare/">Compare</a><a href="${ROOT}/languages/">Languages</a><a href="${ROOT}/faq/">Questions</a><a href="${REPO}">GitHub</a></nav>
+<a class="btn small" data-download href="${ROOT}/#download">Download</a>
 </div></header>
 <main id="main">
 ${body}
@@ -77,9 +78,9 @@ ${body}
 <div><b>Guides</b>${guides.slice(0, 6).map((g) => `<a href="${ROOT}${g.path}">${esc(g.short)}</a>`).join("")}<a href="${ROOT}/guides/">All guides</a></div>
 <div><b>Compare</b>${compares.map((c) => `<a href="${ROOT}${c.path}">${esc(c.short)}</a>`).join("")}</div>
 <div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${ROOT}/privacy/">Privacy</a><a href="${REPO}/issues">Report a problem</a></div>
-<p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names belong to their owners.</p>
+<p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names and logos belong to their owners.</p>
 </div></footer>
-<script src="${ROOT}/site.js" defer></script>${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
+<script src="${ROOT}/site.js" defer></script>${path === "/" ? `<script src="${ROOT}/home.js" defer></script>` : ""}${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
 </body>
 </html>
 `;
@@ -94,7 +95,7 @@ const crumbs = (...items) => ({
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })),
 });
 const md = (s) => marked.parse(s.replaceAll("](/", `](${ROOT}/`)).replace(/<table>/g, '<div class="scroll" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>");
-const cta = `<aside class="cta"><p><b>Speaknib writes down your calls, and types what you say in any app.</b> Free, open source, and your voice stays on your computer.</p><a class="btn" href="${ROOT}/#download">Download Speaknib</a></aside>`;
+const cta = `<aside class="cta"><p><b>Speaknib types what you say, in any app.</b> Free, open source, and your voice stays on your device. It writes down calls too.</p><a class="btn" href="${ROOT}/#download">Download Speaknib</a></aside>`;
 
 function article(a, section, all) {
   const more = all.filter((x) => x !== a);
@@ -202,14 +203,14 @@ page("/privacy/", {
   body: `<article class="prose wrap"><h1>Privacy policy</h1><p class="date">In effect from <time datetime="2026-12-30">${date("2026-12-30")}</time></p>${md(readFileSync(join(here, "privacy.md"), "utf8"))}</article>`,
 });
 page("/", {
-  title: "Speaknib: free meeting transcription, offline and without a bot", updated: "2026-12-30",
-  description: "Speaknib writes down your calls on your own computer and shows who said what. No bot, no upload, no limits. It also types what you say in any app.",
+  title: "Speaknib: free, offline dictation for any app, open source", updated: "2026-12-30",
+  description: "Talk, and Speaknib types it in any app. Free, open source and offline, for Mac, Windows and Linux, with iPhone and Android coming soon. Calls and files too.",
   ld: [
-    { "@type": "SoftwareApplication", name: "Speaknib", applicationCategory: "UtilitiesApplication", operatingSystem: "macOS 14.6+, Windows, Linux", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, url: SITE + "/", image: `${SITE}/og.png`, license: "https://www.apache.org/licenses/LICENSE-2.0", description: "Offline call and meeting transcription with speaker names, file transcription and dictation." },
+    { "@type": "SoftwareApplication", name: "Speaknib", applicationCategory: "UtilitiesApplication", operatingSystem: "macOS 14.6+, Windows, Linux", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, url: SITE + "/", image: `${SITE}/og.png`, license: "https://www.apache.org/licenses/LICENSE-2.0", description: "Offline dictation in any app, and transcription of calls and files with speaker names." },
     { "@type": "WebSite", name: "Speaknib", url: SITE + "/" },
     { "@type": "Organization", name: "Speaknib", url: SITE + "/", logo: `${SITE}/icon-512.png`, sameAs: [REPO] },
   ],
-  body: home({ ROOT, REPO, guides, faq, langs, esc }),
+  body: home({ ROOT, REPO, faq, langs, esc }),
 });
 page("/404.html", { title: "Page not found | Speaknib", description: "This page doesn't exist.", index: false, body: `<div class="wrap page"><h1>There's no page here</h1><p class="lead">It may have moved. Try the <a href="${ROOT}/guides/">guides</a> or the <a href="${ROOT}/">home page</a>.</p></div>` });
 
@@ -217,7 +218,7 @@ writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\
 writeFileSync(join(out, "site.webmanifest"), JSON.stringify({ name: "Speaknib", icons: [192, 512].map((n) => ({ src: `${ROOT}/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })), theme_color: "#d3e3f6", background_color: "#d3e3f6", display: "browser" }));
 writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 writeFileSync(join(out, "feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Speaknib guides</title><link>${SITE}/guides/</link><description>Dictation and transcription without the cloud</description>\n${guides.map((g) => `<item><title>${esc(g.title)}</title><link>${SITE}${g.path}</link><guid>${SITE}${g.path}</guid><pubDate>${new Date(g.published).toUTCString()}</pubDate><description>${esc(g.description)}</description></item>`).join("\n")}\n</channel></rss>\n`);
-writeFileSync(join(out, "llms.txt"), `# Speaknib\n\n> Free, open-source, offline meeting transcription and dictation for macOS, Windows and Linux.\n\n${pages.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}\n- [Source code](${REPO})\n`);
+writeFileSync(join(out, "llms.txt"), `# Speaknib\n\n> Free, open-source, offline dictation for macOS, Windows and Linux, with iPhone, iPad and Android apps coming soon. It also transcribes calls and files.\n\n${pages.map((p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`).join("\n")}\n- [Source code](${REPO})\n`);
 
 // Every internal link must lead somewhere.
 const known = new Set(pages.map((p) => ROOT + p.path));

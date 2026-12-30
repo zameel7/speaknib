@@ -3,7 +3,7 @@ order: 1
 title: Speaknib vs Wispr Flow: a free, offline alternative
 h1: Speaknib or Wispr Flow?
 short: Speaknib or Wispr Flow
-description: Wispr Flow polishes your words in the cloud, from $12 a month. Speaknib types what you say, offline and free. Which one suits you?
+description: Wispr Flow polishes your words in the cloud, from $12 a month billed yearly. Speaknib types what you say, offline and free. Which one suits you?
 published: 2026-12-30
 updated: 2026-12-30
 ---
@@ -21,7 +21,7 @@ Both let you hold a key, talk, and see text appear in any app. The difference is
 | Where speech is processed | On your computer | ["Always" in the cloud](https://wisprflow.ai/data-controls) |
 | Removes filler words, formats text | No | [Yes](https://wisprflow.ai/) |
 | Platforms | Mac (Apple silicon), Windows, Linux | [Mac, Windows, Linux, iPhone, iPad, Android](https://wisprflow.ai/pricing) |
-| Languages | More than 70, one at a time | [100+](https://wisprflow.ai/pricing) |
+| Languages | More than 70, and it can detect which of yours it hears | [100+](https://wisprflow.ai/pricing) |
 | Calls | Yes, no bot, labels speakers | [Yes, no bot, identifies speakers](https://wisprflow.ai/pricing) |
 | Transcribes your audio files | Yes, with SRT and VTT | Not mentioned on the pages we read |
 | Open source | Yes | No |
