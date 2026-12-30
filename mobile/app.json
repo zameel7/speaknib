@@ -81,9 +81,9 @@
     "ios": {
       "bundleIdentifier": "com.speaknib.www",
       "appleTeamId": "C7AJ3AD5MH",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Speaknib turns what you say into text, on this iPhone. Nothing is sent anywhere.",
+        "NSMicrophoneUsageDescription": "Speaknib turns what you say into text, on this device. Nothing is sent anywhere.",
         "UIBackgroundModes": [
           "audio"
         ],
