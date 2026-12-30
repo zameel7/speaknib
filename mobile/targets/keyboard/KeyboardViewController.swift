@@ -1,7 +1,7 @@
 import UIKit
 
 private let amber = UIColor(red: 1, green: 0.714, blue: 0.153, alpha: 1)
-private let nib = UIColor(red: 0.114, green: 0.141, blue: 0.2, alpha: 1)
+private let nib = UIColor(white: 0.102, alpha: 1)
 private func shade(_ light: CGFloat, _ dark: CGFloat) -> UIColor {
   UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? dark : light, alpha: 1) }
 }

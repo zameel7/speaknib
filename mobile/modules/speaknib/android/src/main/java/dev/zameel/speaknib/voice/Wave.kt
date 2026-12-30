@@ -53,7 +53,7 @@ internal class Wave(context: Context) : View(context) {
 
   private companion object {
     const val BARS = 11
-    val TONES = intArrayOf(0xFFB4CFEE.toInt(), 0xFF6F9DD3.toInt(), 0xFF1D2433.toInt())
+    val TONES = intArrayOf(0xFFFFE2A6.toInt(), 0xFFFFB627.toInt(), 0xFF1A1A1A.toInt())
     val REACH = floatArrayOf(1f, 0.76f, 0.46f)
     val RISE = floatArrayOf(26f, 13f, 7f)
     val FALL = floatArrayOf(11f, 5f, 2.4f)

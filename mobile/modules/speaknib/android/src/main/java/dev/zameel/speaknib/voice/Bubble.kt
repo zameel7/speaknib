@@ -25,12 +25,11 @@ import android.widget.TextView
 import java.util.Locale
 import kotlin.math.abs
 
-private const val INK = 0xFF1D2433.toInt()
+private const val INK = 0xFF1A1A1A.toInt()
 private const val AMBER = 0xFFFFB627.toInt()
 private const val AMBER_HELD = 0xFFE09A0C.toInt()
-private const val SKY = 0xFFD3E3F6.toInt()
 private const val WHITE = 0xFFFFFFFF.toInt()
-private const val SOFT = 0xFF5F6066.toInt()
+private const val SOFT = 0xFF595959.toInt()
 
 /** How long a press has to last to be a hold, in ms. */
 private const val HOLD = 260L
@@ -73,7 +72,7 @@ internal class Bubble(context: Context, private val size: Float, private val sol
     background = GradientDrawable().apply {
       cornerRadius = 18 * dp
       setColor(WHITE)
-      setStroke(px(1), 0xFFC9CDD6.toInt())
+      setStroke(px(1), 0xFFCCCCC8.toInt())
     }
     addView(heading)
     addView(words, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -83,7 +82,7 @@ internal class Bubble(context: Context, private val size: Float, private val sol
     imageTintList = ColorStateList.valueOf(INK)
     scaleType = ImageView.ScaleType.CENTER
     contentDescription = context.getString(R.string.speaknib_cancel)
-    background = Slab(dp, SKY, ROUND)
+    background = Slab(dp, WHITE, ROUND)
     setPadding(0, 0, 0, px(DROP))
     setOnClickListener {
       feel(Feel.Cancel)
@@ -91,7 +90,7 @@ internal class Bubble(context: Context, private val size: Float, private val sol
     }
   }
   private val wave = Wave(context).apply {
-    background = Slab(dp, SKY, ROUND)
+    background = Slab(dp, WHITE, ROUND)
     importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
   }
   private val main = Main(context)
@@ -103,7 +102,7 @@ internal class Bubble(context: Context, private val size: Float, private val sol
     gravity = Gravity.CENTER
     minWidth = px(48)
     setPadding(px(12), 0, px(12), px(DROP))
-    background = Slab(dp, SKY, 17f)
+    background = Slab(dp, WHITE, 17f)
     setOnClickListener {
       feel(Feel.End)
       actions.nextLanguage()

@@ -4,7 +4,7 @@ import catalog from "./generated/catalog.json";
 import names from "./generated/names.json";
 import type { Setup } from "./setup";
 import { sized } from "./size";
-import { BigKey, Body, Field, INK, Label, SKY, s, Tick, useColors } from "./ui";
+import { BigKey, Body, Field, Label, s, Tick, useColors } from "./ui";
 
 export type Model = (typeof catalog.models)[number];
 export type Choice = { model: Model; lang: string; name: string };
@@ -57,11 +57,11 @@ export function Languages(p: { chosen: Choice[]; downloaded: string[]; busy: boo
               accessibilityState={{ checked: on, disabled: p.busy }}
               disabled={p.busy}
               onPress={() => p.onChange(on ? p.chosen.filter((x) => x !== item) : [...p.chosen, item])}
-              style={({ pressed }) => [l.row, { backgroundColor: on ? SKY : c.card, borderColor: on ? c.edge : c.line }, pressed && s.dim]}
+              style={({ pressed }) => [l.row, { backgroundColor: on ? c.key : c.card, borderColor: on ? c.edge : c.line }, pressed && s.dim]}
             >
-              <Body color={on ? INK : c.ink} style={s.fill}>{item.name}</Body>
-              <Label color={on ? INK : c.soft}>{p.downloaded.includes(item.model.file) ? "downloaded" : megabytes(item.model.size)}</Label>
-              {on && <Tick color={INK} />}
+              <Body color={on ? c.onKey : c.ink} style={s.fill}>{item.name}</Body>
+              <Label color={on ? c.onKey : c.soft}>{p.downloaded.includes(item.model.file) ? "downloaded" : megabytes(item.model.size)}</Label>
+              {on && <Tick color={c.onKey} />}
             </Pressable>
           );
         }}
