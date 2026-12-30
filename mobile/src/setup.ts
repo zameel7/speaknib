@@ -36,6 +36,14 @@ export function useSetup() {
     };
   }, [refresh]);
 
+  // Android starts the voice button a moment after the app when it was updated or its services were restarted
+  const waiting = !IOS && !state.button;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setInterval(() => AppState.currentState === "active" && refresh(), 2000);
+    return () => clearInterval(id);
+  }, [waiting, refresh]);
+
   /** One after another, so that the first is ready soonest. Gives what went wrong, if anything did. */
   const download = async (choices: Choice[]) => {
     let wrong = "";
