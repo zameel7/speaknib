@@ -83,6 +83,7 @@
       "bundleIdentifier": "com.speaknib.www",
       "appleTeamId": "C7AJ3AD5MH",
       "supportsTablet": true,
+      "buildNumber": "2",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Speaknib turns what you say into text, on this device. Nothing is sent anywhere.",
         "UIBackgroundModes": [

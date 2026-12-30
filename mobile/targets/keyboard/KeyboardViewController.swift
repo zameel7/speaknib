@@ -49,6 +49,9 @@ final class KeyboardViewController: UIInputViewController {
   private var letters: [UIButton] = []
   private var shift: UIButton?
   private var deleting: Timer?
+  /// Lengths that grow on an iPad: what they are on an iPhone, and there.
+  private var lengths: [(constraint: NSLayoutConstraint, iPhone: CGFloat, iPad: CGFloat)] = []
+  private var large = false
 
   private var watching: AnyObject?
   private var phase = Shared.Phase.off
@@ -101,18 +104,20 @@ final class KeyboardViewController: UIInputViewController {
     all.spacing = 8
     all.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(all)
-    NSLayoutConstraint.activate([
+    lengths = [
+      (mic.widthAnchor.constraint(equalToConstant: 60), 60, 96),
+      (mic.heightAnchor.constraint(equalToConstant: 42), 42, 54),
+      (language.heightAnchor.constraint(equalToConstant: 42), 42, 54),
+      (language.widthAnchor.constraint(greaterThanOrEqualToConstant: 52), 52, 72),
+      (top.heightAnchor.constraint(equalToConstant: 44), 44, 58),
+      (rows.heightAnchor.constraint(equalToConstant: 204), 204, 272),
+    ]
+    NSLayoutConstraint.activate(lengths.map(\.constraint) + [
       all.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
       all.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
       all.topAnchor.constraint(equalTo: view.topAnchor, constant: 8),
       all.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5),
       cancel.widthAnchor.constraint(equalToConstant: 44),
-      mic.widthAnchor.constraint(equalToConstant: 60),
-      language.widthAnchor.constraint(greaterThanOrEqualToConstant: 52),
-      language.heightAnchor.constraint(equalToConstant: 42),
-      mic.heightAnchor.constraint(equalToConstant: 42),
-      top.heightAnchor.constraint(equalToConstant: 44),
-      rows.heightAnchor.constraint(equalToConstant: 204),
     ])
     top.isLayoutMarginsRelativeArrangement = true
     top.layoutMargins = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 4)
@@ -124,6 +129,19 @@ final class KeyboardViewController: UIInputViewController {
     super.viewWillAppear(animated)
     build()
     look()
+  }
+
+  /// An iPad's keyboard can also float, as narrow as an iPhone's.
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    let now = traitCollection.userInterfaceIdiom == .pad && view.bounds.width > 600
+    guard now != large else { return }
+    large = now
+    for length in lengths { length.constraint.constant = now ? length.iPad : length.iPhone }
+    status.font = .systemFont(ofSize: now ? 19 : 15)
+    language.titleLabel?.font = .systemFont(ofSize: now ? 19 : 15, weight: .semibold)
+    [mic, language].forEach { $0.layer.cornerRadius = now ? 27 : 21 }
+    build()
   }
 
   override func textDidChange(_ textInput: UITextInput?) {
@@ -222,7 +240,7 @@ final class KeyboardViewController: UIInputViewController {
         let delete = special(symbol: "delete.left", says: "Delete") {}
         delete.addTarget(self, action: #selector(startDeleting), for: .touchDown)
         delete.addTarget(self, action: #selector(stopDeleting), for: [.touchUpInside, .touchUpOutside, .touchCancel])
-        [side, delete].forEach { $0.widthAnchor.constraint(equalToConstant: 46).isActive = true }
+        [side, delete].forEach { $0.widthAnchor.constraint(equalToConstant: large ? 96 : 46).isActive = true }
         let middle = UIStackView(arrangedSubviews: keys)
         middle.spacing = 6
         middle.distribution = .fillEqually
@@ -243,12 +261,12 @@ final class KeyboardViewController: UIInputViewController {
     let bottom = UIStackView()
     bottom.spacing = 6
     let other = special(page == .letters ? "123" : "ABC", says: page == .letters ? "Numbers" : "Letters") { [weak self] in self?.turn(self?.page == .letters ? .numbers : .letters) }
-    other.widthAnchor.constraint(equalToConstant: 52).isActive = true
+    other.widthAnchor.constraint(equalToConstant: large ? 96 : 52).isActive = true
     bottom.addArrangedSubview(other)
     if needsInputModeSwitchKey {
       let globe = special(symbol: "globe", says: "Next keyboard") {}
       globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
-      globe.widthAnchor.constraint(equalToConstant: 46).isActive = true
+      globe.widthAnchor.constraint(equalToConstant: large ? 80 : 46).isActive = true
       bottom.addArrangedSubview(globe)
     }
     bottom.addArrangedSubview(button("space", says: "Space", color: shade(1, 0.42)) { [weak self] in
@@ -256,7 +274,7 @@ final class KeyboardViewController: UIInputViewController {
       if self?.page != .letters { self?.turn(.letters) }
     })
     let enter = special(symbol: "return", says: "Return") { [weak self] in self?.textDocumentProxy.insertText("\n") }
-    enter.widthAnchor.constraint(equalToConstant: 84).isActive = true
+    enter.widthAnchor.constraint(equalToConstant: large ? 150 : 84).isActive = true
     bottom.addArrangedSubview(enter)
     rows.addArrangedSubview(bottom)
     capitalize()
@@ -284,7 +302,7 @@ final class KeyboardViewController: UIInputViewController {
   private func button(_ text: String?, says: String, color: UIColor, size: CGFloat = 16, _ tap: @escaping () -> Void) -> UIButton {
     let it = UIButton(type: .system)
     it.setTitle(text, for: .normal)
-    it.titleLabel?.font = .systemFont(ofSize: size)
+    it.titleLabel?.font = .systemFont(ofSize: large ? size + 3 : size)
     it.tintColor = shade(0.05, 1)
     it.backgroundColor = color
     it.layer.cornerRadius = 6

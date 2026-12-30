@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { IOS } from "./setup";
+import { sized, z } from "./size";
 import { AMBER, Body, INK, Label, Nib, SKY, Tick, useStill } from "./ui";
 import { Wave } from "./Wave";
 
@@ -46,14 +47,14 @@ export function Demo() {
       <View style={d.keys}>
         {IOS && button}
         {[10, 9, 7].map((n) => (
-          <View key={n} style={[d.keyRow, { paddingHorizontal: (10 - n) * 13 }]}>{Array.from({ length: n }, (_, i) => <View key={i} style={d.key} />)}</View>
+          <View key={n} style={[d.keyRow, { paddingHorizontal: z((10 - n) * 13) }]}>{Array.from({ length: n }, (_, i) => <View key={i} style={d.key} />)}</View>
         ))}
       </View>
     </View>
   );
 }
 
-const d = StyleSheet.create({
+const d = sized({
   phone: { flex: 1, minHeight: 330, borderRadius: 30, backgroundColor: INK, padding: 18, overflow: "hidden" },
   theirs: { alignSelf: "flex-start", backgroundColor: "#343e54", borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10 },
   text: { fontSize: 16, lineHeight: 22 },

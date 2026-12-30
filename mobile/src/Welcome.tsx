@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Speaknib from "../modules/speaknib";
 import { Demo } from "./Demo";
 import { Downloads } from "./Downloads";
 import { Languages, likely, spoken, type Choice } from "./Languages";
 import { IOS, type Setup } from "./setup";
+import { sized } from "./size";
 import { BigKey, Body, Field, IconKey, Label, Link, Point, Progress, s, SmallKey, Title, useColors, useStill } from "./ui";
 import { Wave } from "./Wave";
 
@@ -313,7 +314,7 @@ function Try({ setup: p, written, onWritten }: { setup: Setup; written: string; 
   );
 }
 
-const w = StyleSheet.create({
+const w = sized({
   page: { flex: 1, paddingHorizontal: 22, width: "100%", maxWidth: 560, alignSelf: "center" },
   top: { flexDirection: "row", alignItems: "center", minHeight: 48, marginBottom: 10 },
   back: { marginLeft: -14 },
@@ -324,7 +325,7 @@ const w = StyleSheet.create({
   grow: { flexGrow: 1 },
   hero: { flex: 1, borderRadius: 30 },
   heroPage: { flexGrow: 1, padding: 26 },
-  heroWave: { flex: 1, minHeight: 150, maxHeight: 260, marginVertical: 18 },
+  heroWave: { flex: 1, minHeight: 150, maxHeight: 340, marginVertical: 18 },
   heroText: { marginTop: 6 },
   middle: { flex: 1, alignItems: "center", justifyContent: "center" },
   bigWave: { width: "86%", height: 210 },

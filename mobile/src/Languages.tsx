@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FlatList, I18nManager, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, I18nManager, Pressable, View } from "react-native";
 import catalog from "./generated/catalog.json";
 import names from "./generated/names.json";
 import type { Setup } from "./setup";
+import { sized } from "./size";
 import { BigKey, Body, Field, INK, Label, SKY, s, Tick, useColors } from "./ui";
 
 export type Model = (typeof catalog.models)[number];
@@ -59,7 +60,7 @@ export function Languages(p: { chosen: Choice[]; downloaded: string[]; busy: boo
               style={({ pressed }) => [l.row, { backgroundColor: on ? SKY : c.card, borderColor: on ? c.edge : c.line }, pressed && s.dim]}
             >
               <Body color={on ? INK : c.ink} style={s.fill}>{item.name}</Body>
-              <Label color={on ? INK : c.soft}>{p.downloaded.includes(item.model.file) ? "on this phone" : megabytes(item.model.size)}</Label>
+              <Label color={on ? INK : c.soft}>{p.downloaded.includes(item.model.file) ? "downloaded" : megabytes(item.model.size)}</Label>
               {on && <Tick color={INK} />}
             </Pressable>
           );
@@ -76,7 +77,7 @@ export function Languages(p: { chosen: Choice[]; downloaded: string[]; busy: boo
   );
 }
 
-const l = StyleSheet.create({
+const l = sized({
   list: { flex: 1, marginTop: 12, borderRadius: 18 },
   rows: { gap: 8, paddingBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 11 },

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, TextInput, useColorScheme, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Platform, Pressable, Text, TextInput, useColorScheme, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
+import { sized, z } from "./size";
 
 // The look is Rabeeh T A's, from his Speaknib for Android, in our colors: 70% page, 20% sky, 10% amber.
 export const AMBER = "#ffb627";
@@ -41,17 +42,17 @@ type Words = { children: ReactNode; color?: string; style?: StyleProp<TextStyle>
 
 export function Title({ children, color, size = 34, style }: Words & { size?: number }) {
   const c = useColors();
-  return <Text accessibilityRole="header" style={[font.serif, { fontSize: size, lineHeight: size * 1.12, letterSpacing: size * -0.015, color: color ?? c.ink }, style]}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[font.serif, { fontSize: z(size), lineHeight: z(size * 1.12), letterSpacing: z(size * -0.015), color: color ?? c.ink }, style]}>{children}</Text>;
 }
 
 export function Body({ children, color, style, bold, lines }: Words & { bold?: boolean }) {
   const c = useColors();
-  return <Text numberOfLines={lines} style={[bold ? font.bold : font.body, { fontSize: 17, lineHeight: 24, color: color ?? c.ink }, style]}>{children}</Text>;
+  return <Text numberOfLines={lines} style={[bold ? font.bold : font.body, { fontSize: z(17), lineHeight: z(24), color: color ?? c.ink }, style]}>{children}</Text>;
 }
 
 export function Label({ children, color, style }: Words) {
   const c = useColors();
-  return <Text style={[font.mono, { fontSize: 13, lineHeight: 19, color: color ?? c.soft }, style]}>{children}</Text>;
+  return <Text style={[font.mono, { fontSize: z(13), lineHeight: z(19), color: color ?? c.soft }, style]}>{children}</Text>;
 }
 
 /** The main thing to do on a page: a flat key with a hard edge that goes down when pressed. */
@@ -60,7 +61,7 @@ export function BigKey(p: { label: string; disabled?: boolean; onPress: () => vo
   const [drop] = useState(() => new Animated.Value(0));
   const move = (to: number) => Animated.timing(drop, { toValue: to, duration: 90, useNativeDriver: true }).start();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} onPressIn={() => move(4)} onPressOut={() => move(0)} style={[s.big, p.disabled && s.dim]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} onPressIn={() => move(z(4))} onPressOut={() => move(0)} style={[s.big, p.disabled && s.dim]}>
       <View style={[s.edge, { backgroundColor: c.edge }]} />
       <Animated.View style={[s.key, { borderColor: c.edge, transform: [{ translateY: drop }] }]}>
         <Body bold color={INK} style={s.center}>{p.label}</Body>
@@ -110,7 +111,7 @@ export function Progress({ done, style }: { done: number; style?: StyleProp<View
 
 export function Tick({ color, size = 18 }: { color: string; size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Svg width={z(size)} height={z(size)} viewBox="0 0 24 24">
       <Path d="M2 13l7.2 7L22.5 5" stroke={color} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
@@ -139,7 +140,7 @@ export function IconKey(p: { icon: keyof typeof ICONS; label: string; onPress: (
 
 export function Icon({ name, color, size = 24 }: { name: keyof typeof ICONS; color: string; size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Svg width={z(size)} height={z(size)} viewBox="0 0 24 24">
       <Path d={ICONS[name]} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       {name === "settings" && <><Circle cx={16} cy={7.5} r={3} fill={color} /><Circle cx={8} cy={16.5} r={3} fill={color} /></>}
     </Svg>
@@ -149,7 +150,7 @@ export function Icon({ name, color, size = 24 }: { name: keyof typeof ICONS; col
 /** The nib of the logo. */
 export function Nib({ size, on }: { size: number; on: string }) {
   return (
-    <Svg width={size} height={size} viewBox="235 232 557 557">
+    <Svg width={z(size)} height={z(size)} viewBox="235 232 557 557">
       <Path d="M247 777L557.4 742.5A250 250 0 1 0 281.5 466.6Z" fill={INK} stroke={INK} strokeWidth={24} strokeLinejoin="round" />
       <Path d="M226 798L530 494" stroke={on} strokeWidth={34} />
       <Circle cx={530} cy={494} r={66} fill={on} />
@@ -157,7 +158,7 @@ export function Nib({ size, on }: { size: number; on: string }) {
   );
 }
 
-export const s = StyleSheet.create({
+export const s = sized({
   fill: { flex: 1 },
   center: { textAlign: "center" },
   dim: { opacity: 0.5 },

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import app from "../app.json";
 import Speaknib from "../modules/speaknib";
 import { Downloads } from "./Downloads";
 import { Languages, megabytes, spoken } from "./Languages";
 import { IOS, type Setup } from "./setup";
+import { sized } from "./size";
 import { BigKey, Body, Card, Field, IconKey, Label, s, SmallKey, Title, useColors } from "./ui";
 import { Wave } from "./Wave";
 
@@ -131,7 +132,7 @@ function Settings({ setup: p, back, choose }: { setup: Setup; back: () => void; 
         {spoken(p).map((l) => (
           <View key={l.lang} style={h.line}>
             <Body style={s.fill}>{l.name}</Body>
-            <Label>{p.downloaded.includes(l.model.file) ? `on this phone, ${megabytes(l.model.size)}` : "not downloaded"}</Label>
+            <Label>{p.downloaded.includes(l.model.file) ? `downloaded, ${megabytes(l.model.size)}` : "not downloaded"}</Label>
           </View>
         ))}
         <View style={[s.chips, h.under]}><SmallKey label="Change" onPress={choose} /></View>
@@ -184,7 +185,7 @@ function Choosing({ setup: p, back }: { setup: Setup; back: () => void }) {
   );
 }
 
-const h = StyleSheet.create({
+const h = sized({
   page: { paddingHorizontal: 22, gap: 12, width: "100%", maxWidth: 560, alignSelf: "center" },
   narrow: { paddingHorizontal: 22, width: "100%", maxWidth: 560, alignSelf: "center" },
   head: { flexDirection: "row", alignItems: "flex-start", marginBottom: 8 },
