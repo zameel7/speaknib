@@ -18,13 +18,16 @@ def adb(*args, check=True):
     return subprocess.run(["adb", *args], check=check, capture_output=True, timeout=180).stdout
 
 
+def screen():
+    adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", check=False)
+    return adb("shell", "cat", "/sdcard/screen.xml", check=False).decode(errors="replace")
+
+
 def find(text, seconds=40):
     """The middle of the first thing on screen whose text starts like this."""
     end = time.time() + seconds
     while time.time() < end:
-        adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", check=False)
-        page = adb("shell", "cat", "/sdcard/screen.xml", check=False).decode(errors="replace")
-        for node in re.findall(r"<node [^>]*>", page):
+        for node in re.findall(r"<node [^>]*>", screen()):
             if re.search(rf'(?:text|content-desc|hint)="{text}', node):
                 x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
                 return (x1 + x2) // 2, (y1 + y2) // 2
@@ -69,15 +72,15 @@ find("Say something")
 shot("4-microphone")
 tap("Continue")
 find("(Let Speaknib type|The voice button is on)")
+shot("5-button")
 # reading the screen switches accessibility services off for a moment, and the app may have looked just then:
-# leave and come back, as from the settings, and it looks again
+# leave and come back, as from the settings, and it looks again and goes on
 adb("shell", "input", "keyevent", "HOME")
 time.sleep(3)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 time.sleep(3)
-find("The voice button is on")
-shot("5-button")
-tap("Next")
+if "voice button is on" in screen():
+    tap("Next")
 find("Tap the box", 240)
 tap("Tap here")
 shot("6-keyboard", 6)

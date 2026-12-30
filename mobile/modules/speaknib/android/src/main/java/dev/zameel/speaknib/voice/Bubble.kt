@@ -18,6 +18,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -119,7 +120,8 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
   init {
     orientation = VERTICAL
     gravity = Gravity.END
-    val row = LinearLayout(context)
+    // the nib stays at the right edge, under the finger that holds it
+    val row = LinearLayout(context).apply { gravity = Gravity.END }
     fun gap(w: Int) = LayoutParams(w, px(HEIGHT)).apply { marginEnd = px(6) }
     row.addView(close, gap(px(HEIGHT - DROP)))
     row.addView(language, gap(LayoutParams.WRAP_CONTENT))
@@ -131,7 +133,7 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
   }
 
   /** Room for the bars inside the wave's slab. */
-  private inner class Padded(context: Context, inner: Wave) : android.widget.FrameLayout(context) {
+  private inner class Padded(context: Context, inner: Wave) : FrameLayout(context) {
     init {
       background = inner.background
       inner.background = null

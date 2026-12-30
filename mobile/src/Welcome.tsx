@@ -13,12 +13,12 @@ const STEPS = ["hello", "how", "language", "microphone", "button", "try"] as con
 type Step = (typeof STEPS)[number];
 
 /** First run: what it does, the languages, the microphone, the voice button, and one real sentence. */
-export function Welcome(p: Setup) {
+export function Welcome(p: Setup & { /** Asked for in the settings. */ again: boolean }) {
   const c = useColors();
   const still = useStill();
   const inset = useSafeAreaInsets();
   // Android may close the app while the person is in its settings: go on with the first step not done yet
-  const [step, setStep] = useState<Step>(() => (p.language ? (p.button ? "try" : "microphone") : "hello"));
+  const [step, setStep] = useState<Step>(() => (p.language && !p.again ? (p.button ? "try" : "microphone") : "hello"));
   const [chosen, setChosen] = useState<Choice[]>(() => {
     const mine = spoken(p);
     return mine.length ? mine : [likely()[0]];
