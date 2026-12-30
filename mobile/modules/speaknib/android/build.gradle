@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.zameel.speaknib'
+version = '0.1.0'
+
+android {
+  // not the app's own package: two modules may not share one
+  namespace "dev.zameel.speaknib.voice"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "speaknib-words"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "What Speaknib does with the words after hearing them: names, own spellings, snippets, style and history"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tinyasr = { path = "../vendor/tinyasr" }
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1
