@@ -31,16 +31,17 @@ appId: com.speaknib.www
     when: { visible: "Add the keyboard" }
     commands:
       - tapOn: "Not now"
-- runFlow:
-    when: { visible: "Tap the box.*" }
+# with the keyboard on there is something to try, twice; without it there is nothing to skip
+- repeat:
+    times: 2
     commands:
       - hideKeyboard:
           optional: true
-      - tapOn: "Skip"
-- runFlow:
-    when: { visible: "Start using Speaknib" }
-    commands:
-      - tapOn: "Start using Speaknib"
+      - tapOn: "Skip|Next"
+      - waitForAnimationToEnd: { timeout: 2000 }
+- extendedWaitUntil: { visible: "Spell your people.*", timeout: 20000 }
+- tapOn: "Not now"
+- tapOn: "Start using Speaknib"
 - extendedWaitUntil: { visible: "Dictionary", timeout: 20000 }
 - takeScreenshot: 7-home
 - tapOn: "Dictionary"

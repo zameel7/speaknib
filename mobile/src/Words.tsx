@@ -8,7 +8,7 @@ import { sized } from "./size";
 import { BigKey, Body, Card, Field, Icon, INK, Label, Link, s, SKY, SmallKey, Title, useColors } from "./ui";
 
 /** Asks for the contacts, reads their names once, and says what went wrong. */
-async function readContacts() {
+export async function readContacts() {
   if (!IOS) {
     const answer = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
     if (answer !== PermissionsAndroid.RESULTS.GRANTED) return "Speaknib may not read your contacts. You can allow it in the phone's settings.";

@@ -5,15 +5,17 @@ import Speaknib from "../modules/speaknib";
 import { Demo } from "./Demo";
 import { Downloads } from "./Downloads";
 import { Languages, likely, spoken, type Choice } from "./Languages";
+import { useMemory } from "./memory";
 import { IOS, type Setup } from "./setup";
 import { sized } from "./size";
-import { BigKey, Body, Field, IconKey, Label, Link, Point, Progress, s, SmallKey, Title, useColors, useStill } from "./ui";
+import { BigKey, Body, Card, Field, IconKey, Label, Link, Point, Progress, s, SmallKey, Title, useColors, useStill } from "./ui";
 import { Wave } from "./Wave";
+import { readContacts } from "./Words";
 
-const STEPS = ["hello", "how", "language", "microphone", "button", "try"] as const;
+const STEPS = ["hello", "how", "language", "microphone", "button", "try", "tap", "names", "ready"] as const;
 type Step = (typeof STEPS)[number];
 
-/** First run: what it does, the languages, the microphone, the voice button, and one real sentence. */
+/** First run: what it does, the languages, the microphone, the voice button, two real sentences, and names. */
 export function Welcome(p: Setup & { /** Asked for in the settings. */ again: boolean }) {
   const c = useColors();
   const still = useStill();
@@ -24,7 +26,6 @@ export function Welcome(p: Setup & { /** Asked for in the settings. */ again: bo
     const mine = spoken(p);
     return mine.length ? mine : [likely()[0]];
   });
-  const [written, setWritten] = useState("");
   const [typing, setTyping] = useState(false);
   const at = STEPS.indexOf(step);
   const go = (to: number) => setStep(STEPS[Math.max(0, Math.min(STEPS.length - 1, to))]);
@@ -35,7 +36,7 @@ export function Welcome(p: Setup & { /** Asked for in the settings. */ again: bo
     if (still) return;
     enter.setValue(0);
     Animated.spring(enter, { toValue: 1, speed: 14, bounciness: 3, useNativeDriver: true }).start();
-  }, [step, written, still, enter]);
+  }, [step, still, enter]);
 
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -57,12 +58,6 @@ export function Welcome(p: Setup & { /** Asked for in the settings. */ again: bo
     if (p.button && !wasOn.current) setStep((now) => (now === "button" ? "try" : now));
     wasOn.current = p.button;
   }, [p.button]);
-
-  const finish = (text: string) => {
-    setWritten(text);
-    Keyboard.dismiss();
-    AccessibilityInfo.announceForAccessibility("Your first sentence is typed.");
-  };
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[s.fill, { backgroundColor: c.page }]}>
@@ -96,7 +91,9 @@ export function Welcome(p: Setup & { /** Asked for in the settings. */ again: bo
           )}
           {step === "microphone" && <Microphone allowed={p.allowed} allow={p.allow} next={next} />}
           {step === "button" && (IOS ? <KeyboardStep on={p.button} next={next} /> : <VoiceButton on={p.button} next={next} />)}
-          {step === "try" && <Try setup={p} written={written} onWritten={finish} />}
+          {(step === "try" || step === "tap") && <Practice key={step} setup={p} tap={step === "tap"} next={next} />}
+          {step === "names" && <Names next={next} />}
+          {step === "ready" && <Ready setup={p} />}
         </Animated.View>
       </View>
     </KeyboardAvoidingView>
@@ -259,9 +256,17 @@ function Mock({ text, on }: { text: string; on?: boolean }) {
   );
 }
 
-function Try({ setup: p, written, onWritten }: { setup: Setup; written: string; onWritten: (text: string) => void }) {
+/** What is not set up yet, in words. */
+function missing(p: Setup) {
+  return !p.allowed ? "the microphone" : !p.button ? (IOS ? "the keyboard" : "the voice button") : !p.language && p.progress === null ? "a language" : null;
+}
+
+/** One real sentence, holding the yellow button or tapping it. */
+function Practice({ setup: p, tap, next }: { setup: Setup; tap: boolean; next: () => void }) {
   const c = useColors();
   const [text, setText] = useState("");
+  const [written, setWritten] = useState("");
+  const skipped = missing(p);
   const able = p.allowed && p.button && p.language;
   const { listening, setListening } = p;
   useEffect(() => {
@@ -269,47 +274,95 @@ function Try({ setup: p, written, onWritten }: { setup: Setup; written: string; 
     // once: the person may turn it off
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [able]);
-  const missing = !p.allowed ? "the microphone" : !p.button ? (IOS ? "the keyboard" : "the voice button") : !p.language && p.progress === null ? "a language" : null;
-  const start = () => p.setWelcomed(true);
-  if (written || missing)
-    return (
-      <>
-        <ScrollView contentContainerStyle={w.ready}>
-          <Wave bars={13} tones={c.pageTones} style={w.readyWave} />
-          <Title size={42} style={s.center}>{written ? "You're all set" : "Almost there"}</Title>
-          <Body color={c.soft} style={[s.center, w.narrow]}>
-            {missing ? `You skipped ${missing}. You can set it up on the next screen.` : IOS ? "You just wrote this by talking. Before you dictate in other apps, tap Start listening in Speaknib." : "You just wrote this by talking. It works the same in WhatsApp, Gmail, and anywhere else you type."}
-          </Body>
-          {written !== "" && <Body style={[s.center, w.quote]}>{`“${written}”`}</Body>}
-        </ScrollView>
-        <Foot><BigKey label="Start using Speaknib" onPress={start} /></Foot>
-      </>
-    );
+  const how = tap ? "Tap the yellow button once, talk, and tap again when you're done. Good for long talks." : "Then hold the yellow button while you talk, and let go.";
   return (
     <>
       <ScrollView style={s.fill} keyboardShouldPersistTaps="handled">
-        <Title>Give it a try</Title>
+        <Title>{written ? "Just like that" : tap ? "Or tap it" : "Give it a try"}</Title>
         <Body color={c.soft} style={w.lead}>
-          {!p.language ? "You can try it as soon as your language is here." : IOS ? "Tap the box, hold the globe key and choose Speaknib. Then hold its yellow button while you talk." : "Tap the box, then hold the yellow button while you talk. For long talks, tap it once and tap again when you're done."}
+          {skipped ? `You skipped ${skipped}, so there is nothing to try yet. You can set it up on the home page.`
+            : !p.language ? "You can try it as soon as your language is here."
+            : written ? (tap ? "Hold it for a few words, tap it for long talks." : "It works the same in WhatsApp, Gmail, and anywhere else you type.")
+            : `${tap ? "" : IOS ? "Tap the box, hold the globe key and choose Speaknib. " : "Tap the box. "}${how}`}
         </Body>
-        <View style={[w.message, { borderColor: c.line, backgroundColor: c.card }]}>
-          <View style={[w.messageTop, { backgroundColor: c.sand }]}><Label>message to a friend</Label></View>
-          <Field
-            multiline
-            editable={p.language}
-            value={text}
-            placeholder="Tap here"
-            onChangeText={(now) => {
-              // several words at once: spoken, not typed
-              const spokenNow = now.length > text.length && now.slice(text.length).trim().includes(" ");
-              setText(now);
-              if (spokenNow) onWritten(now.trim());
-            }}
-            style={w.messageText}
-          />
-        </View>
+        {!skipped && (
+          <View style={[w.message, { borderColor: c.line, backgroundColor: c.card }]}>
+            <View style={[w.messageTop, { backgroundColor: c.sand }]}><Label>{tap ? "notes" : "message to a friend"}</Label></View>
+            <Field
+              multiline
+              autoFocus={tap}
+              editable={p.language}
+              value={text}
+              placeholder={tap ? "Things to do today: buy groceries, go for a walk, call mom" : "Tap here"}
+              onChangeText={(now) => {
+                // several words at once: spoken, not typed
+                const spokenNow = now.length > text.length && now.slice(text.length).trim().includes(" ");
+                setText(now);
+                if (!spokenNow || written) return;
+                setWritten(now.trim());
+                AccessibilityInfo.announceForAccessibility("Your sentence is typed.");
+              }}
+              style={w.messageText}
+            />
+          </View>
+        )}
       </ScrollView>
-      <Foot><Link label="Skip" onPress={start} /></Foot>
+      <Foot>{written || skipped ? <BigKey label="Next" onPress={() => { Keyboard.dismiss(); next(); }} /> : <Link label="Skip" onPress={() => { Keyboard.dismiss(); next(); }} />}</Foot>
+    </>
+  );
+}
+
+function Names({ next }: { next: () => void }) {
+  const c = useColors();
+  const [names, , refresh] = useMemory("names");
+  const [problem, setProblem] = useState("");
+  const read = () => readContacts().catch((e) => String(e.message ?? e)).then((wrong) => {
+    setProblem(wrong);
+    refresh();
+  });
+  return (
+    <>
+      <ScrollView style={s.fill} showsVerticalScrollIndicator={false}>
+        <Title>Spell your people’s names right</Title>
+        <Body color={c.soft} style={w.lead}>Speech apps guess at names. If Speaknib knows who you know, it writes them the way you do.</Body>
+        <Card>
+          <Label>without your contacts</Label>
+          <Body color={c.soft} style={w.example}>Tell Zamil I’m on my way</Body>
+          <Label style={w.second}>with them</Label>
+          <Body style={w.example}>Tell Zameel I’m on my way</Body>
+        </Card>
+        <View style={[w.points, w.list]}>
+          <Point>Only names are read. No numbers, emails or photos.</Point>
+          <Point>They are read once, and stay in this app, on this device.</Point>
+          <Point>Nothing is sent anywhere.</Point>
+        </View>
+        {problem !== "" && <Body color={c.alert} style={[s.smallText, w.list]}>{problem}</Body>}
+      </ScrollView>
+      <Foot>
+        {names.length ? <BigKey label={`Next, with ${names.length} names`} onPress={next} /> : (
+          <>
+            <BigKey label={IOS ? "Continue" : "Use my contacts’ names"} onPress={read} />
+            <Link label="Not now" onPress={next} />
+          </>
+        )}
+      </Foot>
+    </>
+  );
+}
+
+function Ready({ setup: p }: { setup: Setup }) {
+  const c = useColors();
+  const skipped = missing(p);
+  return (
+    <>
+      <ScrollView contentContainerStyle={w.ready}>
+        <Wave bars={13} tones={c.pageTones} style={w.readyWave} />
+        <Title size={42} style={s.center}>{skipped ? "Almost there" : "You’re all set"}</Title>
+        <Body color={c.soft} style={[s.center, w.narrow]}>
+          {skipped ? `You skipped ${skipped}. You can set it up on the next screen.` : IOS ? "Before you dictate in other apps, tap Start listening in Speaknib." : "Open any app and tap where you type. The yellow button will be there."}
+        </Body>
+      </ScrollView>
+      <Foot><BigKey label="Start using Speaknib" onPress={() => p.setWelcomed(true)} /></Foot>
     </>
   );
 }
@@ -342,5 +395,6 @@ const w = sized({
   ready: { flexGrow: 1, justifyContent: "center", alignItems: "center", gap: 14 },
   readyWave: { width: "80%", height: 170 },
   narrow: { maxWidth: 330 },
-  quote: { fontSize: 20, lineHeight: 28, marginTop: 6 },
+  example: { fontSize: 19, lineHeight: 26, marginTop: 4 },
+  second: { marginTop: 16 },
 });
