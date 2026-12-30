@@ -73,20 +73,38 @@ shot("4-microphone")
 tap("Continue")
 find("(Let Speaknib type|The voice button is on)")
 shot("5-button")
-# Each look at the screen switches accessibility services off for a moment, so leave the app alone for a while before
-# anything that needs the voice button.
+# Each look at the screen switches accessibility services off, and an emulator may not bring them back: switch the voice
+# button on again, and leave the app alone for a while before anything that needs it.
 QUIET = 12
-# With the button on, this step has a Next; when it comes on late, the app goes on by itself.
-for _ in range(12):
-    time.sleep(QUIET)
-    now = screen()
-    if "Tap the box" in now:
-        break
+
+
+def button_on():
+    for _ in range(4):
+        adb("shell", "settings", "delete", "secure", "enabled_accessibility_services")
+        time.sleep(2)
+        adb("shell", "settings", "put", "secure", "enabled_accessibility_services", service)
+        adb("shell", "settings", "put", "secure", "accessibility_enabled", "1")
+        time.sleep(QUIET)
+        state = adb("shell", "dumpsys", "accessibility").decode(errors="replace")
+        bound = re.search(r"Bound services:\{(.*)", state)
+        if bound and "Speaknib" in bound[1]:
+            return
+    shot("failed")
+    (out / "accessibility.txt").write_text(state)
+    (out / "log.txt").write_bytes(adb("logcat", "-d", "-t", "3000"))
+    sys.exit("The voice button did not start")
+
+
+# the app goes on by itself when the button comes on; when it was on before, this step has a Next
+button_on()
+if "Tap the box" not in (now := screen()):
     if 'text="Next"' in now:
         tap("Next", 5)
+    else:
+        button_on()
 find("Tap the box", 60, QUIET)
 box = find("Tap here")
-time.sleep(QUIET)
+button_on()
 adb("shell", "input", "tap", *map(str, box))
 shot("6-keyboard", 15)
 adb("shell", "input", "keyevent", "BACK")
