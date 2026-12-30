@@ -83,7 +83,7 @@ You need [Rust](https://rustup.rs), Node 24 and [Tauri's prerequisites](https://
 npm install
 npx tauri build          # Windows, Linux
 npm run build:mac        # macOS: signed .app
-npm run release:mac      # macOS: signed and notarized .dmg
+sh scripts/release-mac.sh Speaknib-mac.zip Speaknib.dmg   # signs and notarizes the app that GitHub built
 ```
 
 macOS ties the microphone and typing permissions to the app's signature, so test the signed app rather than `tauri dev`. The mac scripts use your "Developer ID Application" certificate; set `APPLE_SIGNING_IDENTITY` to use another.
