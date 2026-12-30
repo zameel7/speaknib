@@ -86,6 +86,9 @@ final class KeyboardViewController: UIInputViewController {
     }, for: .touchUpInside)
     mic.layer.cornerRadius = 21
     mic.addAction(UIAction { [weak self] _ in self?.dictate() }, for: .touchUpInside)
+    let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
+    hold.minimumPressDuration = 0.26
+    mic.addGestureRecognizer(hold)
 
     let top = UIStackView(arrangedSubviews: [cancel, status, language, mic])
     top.alignment = .center
@@ -143,6 +146,15 @@ final class KeyboardViewController: UIInputViewController {
     }
   }
 
+  /// Held while talking: it ends when the finger lets go. A tap goes on until the next one.
+  @objc private func held(_ hold: UILongPressGestureRecognizer) {
+    switch hold.state {
+    case .began: if phase != .listening { dictate() }
+    case .ended, .cancelled: if Shared.read().phase == .listening { dictate() }
+    default: break
+    }
+  }
+
   /// Reads what the app is doing, and types finished words.
   private func look() {
     let shared = Shared.read()
@@ -156,7 +168,7 @@ final class KeyboardViewController: UIInputViewController {
     language.accessibilityLabel = "Speaking \(Locale.current.localizedString(forIdentifier: shared.speaking) ?? shared.speaking). Tap for your next language"
     switch shared.phase {
     case .off: show(.off, "To dictate, tap Start listening in Speaknib.")
-    case .ready: show(.ready, shared.problem.isEmpty ? "Tap to talk" : shared.problem)
+    case .ready: show(.ready, shared.problem.isEmpty ? "Hold to talk, or tap" : shared.problem)
     case .listening: show(.listening, shared.text.isEmpty ? "Listening…" : shared.text)
     case .finishing: show(.finishing, "Finishing…")
     }

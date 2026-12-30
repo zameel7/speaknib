@@ -2,24 +2,28 @@ appId: com.speaknib.www
 ---
 - launchApp:
     permissions: { microphone: allow }
-- extendedWaitUntil: { visible: "Set it up", timeout: 90000 }
+- extendedWaitUntil: { visible: "Next", timeout: 90000 }
 - takeScreenshot: 1-hello
-- tapOn: "Set it up"
-- extendedWaitUntil: { visible: "What do you speak.*", timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 2000 }
-- takeScreenshot: 2-language
-- tapOn: "(Download|Continue with) .*"
-- extendedWaitUntil: { visible: "Say something|It hears you", timeout: 20000 }
-- takeScreenshot: 3-microphone
-- tapOn: "Continue.*"
-- extendedWaitUntil: { visible: "The keyboard is on|Add the keyboard", timeout: 20000 }
+- tapOn: "Next"
+- extendedWaitUntil: { visible: "How it works", timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 3500 }
-- takeScreenshot: 4-keyboard
+- takeScreenshot: 2-how
+- tapOn: "Set it up"
+- extendedWaitUntil: { visible: "What will you speak.*", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 3-language
+- tapOn: "Download, .*|Next"
+- extendedWaitUntil: { visible: "Say something|Speaknib can hear you", timeout: 20000 }
+- takeScreenshot: 4-microphone
+- tapOn: "Continue anyway|Next"
+- extendedWaitUntil: { visible: "The keyboard is on|Add the keyboard", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 5-keyboard
 - runFlow:
     when: { visible: "The keyboard is on" }
     commands:
-      - tapOn: "Continue"
+      - tapOn: "Next"
       - extendedWaitUntil: { visible: "Tap the box.*", timeout: 240000 }
       - tapOn: "Tap here"
       - waitForAnimationToEnd: { timeout: 5000 }
-      - takeScreenshot: 5-typing
+      - takeScreenshot: 6-typing

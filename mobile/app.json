@@ -27,7 +27,56 @@
       }
     },
     "plugins": [
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Newsreader",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/Newsreader.ttf",
+                    "weight": 400,
+                    "axes": {
+                      "opsz": 48
+                    }
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Space Mono",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/SpaceMono.ttf",
+                    "weight": 400
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Atkinson Hyperlegible Next",
+                "path": "./assets/fonts/AtkinsonHyperlegibleNext.ttf",
+                "fontDefinitions": [
+                  {
+                    "weight": 400
+                  },
+                  {
+                    "weight": 600
+                  }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": [
+              "./assets/fonts/Newsreader.ttf",
+              "./assets/fonts/SpaceMono.ttf",
+              "./assets/fonts/AtkinsonHyperlegibleNext.ttf"
+            ]
+          }
+        }
+      ]
     ],
     "ios": {
       "bundleIdentifier": "com.speaknib.www",

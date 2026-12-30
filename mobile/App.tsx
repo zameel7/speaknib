@@ -8,8 +8,7 @@ export default function App() {
   const setup = useSetup();
   return (
     <SafeAreaProvider>
-      {/* the welcome has an amber top, which needs dark icons whatever the theme */}
-      <StatusBar style={setup.welcomed ? "auto" : "dark"} />
+      <StatusBar style="auto" />
       {setup.welcomed ? <Home {...setup} /> : <Welcome {...setup} />}
     </SafeAreaProvider>
   );

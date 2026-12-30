@@ -1,35 +1,35 @@
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AccessibilityInfo, Animated, BackHandler, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Speaknib from "../modules/speaknib";
-import { LANGUAGES, Languages, likely, type Choice } from "./Languages";
+import { Demo } from "./Demo";
+import { Downloads } from "./Downloads";
+import { Languages, likely, spoken, type Choice } from "./Languages";
 import { IOS, type Setup } from "./setup";
-import { Stage, type Scene } from "./Stage";
-import { AMBER, Button, NIB, s, useColors, useStill } from "./ui";
+import { BigKey, Body, Field, IconKey, Label, Link, Point, Progress, s, SmallKey, Title, useColors, useStill } from "./ui";
+import { Wave } from "./Wave";
 
-const STEPS = ["hello", "language", "microphone", "button", "try"] as const;
+const STEPS = ["hello", "how", "language", "microphone", "button", "try"] as const;
 type Step = (typeof STEPS)[number];
-const SCENES: Record<Step, Scene> = { hello: "hello", language: "calm", microphone: "voice", button: "button", try: "calm" };
 
-/** First run: the languages, the microphone, the voice button, and one real sentence. */
+/** First run: what it does, the languages, the microphone, the voice button, and one real sentence. */
 export function Welcome(p: Setup) {
   const c = useColors();
   const still = useStill();
   const inset = useSafeAreaInsets();
-  const window = useWindowDimensions();
   // Android may close the app while the person is in its settings: go on with the first step not done yet
   const [step, setStep] = useState<Step>(() => (p.language ? (p.button ? "try" : "microphone") : "hello"));
   const [chosen, setChosen] = useState<Choice[]>(() => {
-    const mine = [...p.languages].sort((a, b) => Number(b.lang === p.lang) - Number(a.lang === p.lang)).flatMap((l) => LANGUAGES.find((x) => x.lang === l.lang) ?? []);
+    const mine = spoken(p);
     return mine.length ? mine : [likely()[0]];
   });
-  const [written, setWritten] = useState(false);
+  const [written, setWritten] = useState("");
   const [typing, setTyping] = useState(false);
-  const level = useRef(0);
   const at = STEPS.indexOf(step);
   const go = (to: number) => setStep(STEPS[Math.max(0, Math.min(STEPS.length - 1, to))]);
+  const next = () => go(at + 1);
 
-  const enter = useRef(new Animated.Value(1)).current;
+  const [enter] = useState(() => new Animated.Value(1));
   useEffect(() => {
     if (still) return;
     enter.setValue(0);
@@ -38,7 +38,7 @@ export function Welcome(p: Setup) {
 
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (at > 0) go(at - 1);
+      if (at > 0) setStep(STEPS[at - 1]);
       return at > 0;
     });
     const up = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
@@ -50,151 +50,100 @@ export function Welcome(p: Setup) {
     };
   }, [at]);
 
-  // coming back from Android's settings with the button on: nothing left to do here
+  // coming back from the settings with the button on: nothing left to do here
   const wasOn = useRef(p.button);
   useEffect(() => {
     if (p.button && !wasOn.current) setStep((now) => (now === "button" ? "try" : now));
     wasOn.current = p.button;
   }, [p.button]);
 
-  const finish = () => {
-    setWritten(true);
+  const finish = (text: string) => {
+    setWritten(text);
     Keyboard.dismiss();
     AccessibilityInfo.announceForAccessibility("Your first sentence is typed.");
   };
 
-  const full = Math.max(window.height * 0.42, inset.top + 210);
   return (
     <KeyboardAvoidingView behavior="padding" style={[s.fill, { backgroundColor: c.page }]}>
-      <Stage scene={written && step === "try" ? "tick" : SCENES[step]} level={level} height={typing ? inset.top + 110 : full} top={inset.top} />
-      <Animated.View style={[s.fill, { opacity: enter, transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }] }]}>
-        <ScrollView contentContainerStyle={w.page} keyboardShouldPersistTaps="handled">
-          {step === "hello" && <Hello next={() => go(1)} />}
-          {step === "language" && (
-            <Language
-              chosen={chosen}
-              downloaded={p.downloaded}
-              busy={p.progress !== null}
-              onPick={(l) => setChosen((all) => (all.includes(l) ? all.filter((x) => x !== l) : [...all, l]))}
-              next={() => {
-                p.speak(chosen);
-                go(2);
-              }}
-            />
-          )}
-          {step === "microphone" && <Microphone allowed={p.allowed} allow={p.allow} level={level} next={() => go(3)} />}
-          {step === "button" && (IOS ? <KeyboardStep on={p.button} next={() => go(4)} /> : <VoiceButton on={p.button} next={() => go(4)} />)}
-          {step === "try" && <Try setup={p} written={written} onWritten={finish} />}
-        </ScrollView>
-      </Animated.View>
-      {!typing && (
-        <View style={[w.foot, { paddingBottom: inset.bottom + 14 }]}>
-          {p.error !== "" && step !== "language" ? (
-            <View style={w.wrong}>
-              <Text style={[s.small, s.fill, { color: c.alert }]}>{p.error}</Text>
-              <Button label="Try again" onPress={() => p.speak(chosen)} />
-            </View>
-          ) : (
-            p.progress !== null && (
-              <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress.done * 100) }}>
-                <Text style={[s.small, { color: c.soft }]}>{`Downloading ${p.progress.name}, ${Math.round(p.progress.done * 100)}%${p.progress.more ? `, then ${p.progress.more} more` : ""}. You can go on.`}</Text>
-                <View style={[w.track, { backgroundColor: c.line }]}>
-                  <View style={[w.bar, { width: `${p.progress.done * 100}%` }]} />
-                </View>
-              </View>
-            )
-          )}
-          <View style={w.nav}>
-            {at > 0 ? <Link label="Back" onPress={() => go(at - 1)} /> : <View style={w.side} />}
-            <View style={w.dots} accessible accessibilityLabel={`Step ${at + 1} of ${STEPS.length}`}>
-              {STEPS.map((x, i) => (
-                <View key={x} style={[w.dot, { backgroundColor: i <= at ? c.ink : c.line }, i === at && w.here]} />
-              ))}
-            </View>
-            {written ? <View style={w.side} /> : <Link label="Skip" right onPress={() => (at === 0 || at === STEPS.length - 1 ? p.setWelcomed(true) : go(at + 1))} />}
+      <View style={[w.page, { paddingTop: inset.top + 8, paddingBottom: typing ? 8 : inset.bottom + 10 }]}>
+        <View style={w.top}>
+          {at > 0 && <View style={w.back}><IconKey icon="back" label="Back" onPress={() => go(at - 1)} /></View>}
+          <View style={w.steps} accessible accessibilityLabel={`Step ${at + 1} of ${STEPS.length}`}>
+            {STEPS.map((x, i) => <Progress key={x} done={i <= at ? 1 : 0} style={s.fill} />)}
           </View>
         </View>
-      )}
+        {at > STEPS.indexOf("language") && !typing && (p.progress || p.error) ? <View style={w.loading}><Downloads setup={p} /></View> : null}
+        <Animated.View style={[s.fill, { opacity: enter, transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }] }]}>
+          {step === "hello" && <Hello next={next} />}
+          {step === "how" && <How next={next} />}
+          {step === "language" && (
+            <>
+              <Title>What will you speak?</Title>
+              <Body color={c.soft} style={w.lead}>Choose every language you speak. They download once, then work without internet.</Body>
+              <Languages
+                chosen={chosen}
+                downloaded={p.downloaded}
+                busy={p.progress !== null}
+                onChange={setChosen}
+                next="Next"
+                onNext={() => {
+                  p.speak(chosen);
+                  next();
+                }}
+              />
+            </>
+          )}
+          {step === "microphone" && <Microphone allowed={p.allowed} allow={p.allow} next={next} />}
+          {step === "button" && (IOS ? <KeyboardStep on={p.button} next={next} /> : <VoiceButton on={p.button} next={next} />)}
+          {step === "try" && <Try setup={p} written={written} onWritten={finish} />}
+        </Animated.View>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
-function Title({ children, text }: { children: string; text: string }) {
-  const c = useColors();
-  return (
-    <>
-      <Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>{children}</Text>
-      <Text style={[s.text, { color: c.soft }]}>{text}</Text>
-    </>
-  );
+function Foot({ children }: { children: ReactNode }) {
+  return <View style={w.foot}>{children}</View>;
 }
 
 function Hello({ next }: { next: () => void }) {
-  return (
-    <>
-      <Title text={IOS ? "Speaknib is a keyboard with a microphone that types what you say. It works offline, so your voice stays on this iPhone." : "Speaknib adds a voice button above the keyboard you already use. It works offline, so your voice stays on this phone."}>Talk instead of typing</Title>
-      <Button primary label="Set it up" onPress={next} />
-    </>
-  );
-}
-
-function Language(p: { chosen: Choice[]; downloaded: string[]; busy: boolean; onPick: (l: Choice) => void; next: () => void }) {
   const c = useColors();
-  const [all, setAll] = useState(false);
-  const [first] = useState(likely);
-  // stays in place while choosing, and keeps what came from the full list
-  const [extra, setExtra] = useState(() => p.chosen.filter((l) => !first.includes(l)));
-  const missing = p.chosen.filter((l) => !p.downloaded.includes(l.model.file));
-  const size = [...new Set(missing.map((l) => l.model))].reduce((sum, m) => sum + m.size, 0);
-  const count = (all: Choice[]) => (all.length === 1 ? all[0].name : `${all.length} languages`);
   return (
     <>
-      <Title text="Choose every language you speak. They download once, then work without internet.">What do you speak?</Title>
-      <View style={w.chips}>
-        {[...extra, ...first].map((l) => {
-          const on = p.chosen.includes(l);
-          return (
-            <Pressable
-              key={l.lang}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on, disabled: p.busy }}
-              disabled={p.busy}
-              onPress={() => p.onPick(l)}
-              style={[w.chip, on ? { backgroundColor: AMBER, borderColor: "#d98f00" } : { backgroundColor: c.field, borderColor: c.line }]}
-            >
-              <Text style={[w.chipText, { color: on ? NIB : c.ink }]}>{l.name}</Text>
-            </Pressable>
-          );
-        })}
-        <Pressable accessibilityRole="button" disabled={p.busy} onPress={() => setAll(true)} style={[w.chip, { borderColor: "transparent" }]}>
-          <Text style={[w.chipText, w.link, { color: c.ink }]}>All languages</Text>
-        </Pressable>
-      </View>
-      <Button primary label={p.busy ? "Downloading" : !p.chosen.length ? "Choose a language" : missing.length ? `Download ${count(missing)}, ${Math.round(size / 1e6)} MB` : `Continue with ${count(p.chosen)}`} disabled={p.busy || !p.chosen.length} onPress={p.next} />
-      {all && (
-        <Languages
-          current={p.chosen.map((l) => l.lang)}
-          downloaded={p.downloaded}
-          onPick={(l) => {
-            if (!first.includes(l) && !extra.includes(l)) setExtra([...extra, l]);
-            if (!p.chosen.includes(l)) p.onPick(l);
-            setAll(false);
-          }}
-          onClose={() => setAll(false)}
-        />
-      )}
+      <ScrollView style={[w.hero, { backgroundColor: c.hero }]} contentContainerStyle={w.heroPage}>
+        <Title size={40} color={c.onHero}>{"Talk, and\nSpeaknib types\nin every app"}</Title>
+        <Wave bars={13} tones={c.tones} style={w.heroWave} />
+        <Label color={c.onHero}>no login, no servers</Label>
+        <Body color={c.onHero} style={w.heroText}>{`Your voice becomes text on this ${Platform.OS === "ios" ? (Platform.isPad ? "iPad" : "iPhone") : "phone"}. Nothing you say leaves it.`}</Body>
+      </ScrollView>
+      <Foot><BigKey label="Next" onPress={next} /></Foot>
     </>
   );
 }
 
-function Microphone(p: { allowed: boolean; allow: () => void; level: { current: number }; next: () => void }) {
-  const { level, allowed } = p;
+function How({ next }: { next: () => void }) {
+  const c = useColors();
+  return (
+    <>
+      <ScrollView contentContainerStyle={w.grow} showsVerticalScrollIndicator={false}>
+        <Title style={s.center}>How it works</Title>
+        <Body color={c.soft} style={[w.lead, s.center]}>{IOS ? "Use it in any app, with the Speaknib keyboard" : "Use it in any app, with the button above your keyboard"}</Body>
+        <Demo />
+      </ScrollView>
+      <Foot><BigKey label="Set it up" onPress={next} /></Foot>
+    </>
+  );
+}
+
+function Microphone({ allowed, allow, next }: { allowed: boolean; allow: () => void; next: () => void }) {
+  const c = useColors();
+  const level = useRef(0);
   const [heard, setHeard] = useState(false);
   useEffect(() => {
     if (!allowed) return;
     let loud = 0;
     const on = Speaknib.addListener("onLevel", (e) => {
-      level.current = e.level;
+      level.current = Math.min(1, e.level * 3.5);
       // about a third of a second of voice, so that a knock on the table does not count
       if (e.level > 0.06 && ++loud === 8) setHeard(true);
     });
@@ -202,37 +151,62 @@ function Microphone(p: { allowed: boolean; allow: () => void; level: { current: 
     return () => {
       Speaknib.stopListening();
       on.remove();
-      level.current = 0;
     };
-  }, [allowed, level]);
-
-  if (!allowed)
-    return (
-      <>
-        <Title text={IOS ? "Speaknib writes down only what you say after tapping its yellow button, until you tap again." : "Speaknib listens only after you tap the voice button, and stops when you tap again."}>Let it hear you</Title>
-        <Button primary label={IOS ? "Continue" : "Allow microphone"} onPress={p.allow} />
-      </>
-    );
+  }, [allowed]);
   return (
     <>
-      <Title text={heard ? "That line is your voice, drawn live. Nothing is recorded here." : "Watch the pen: it draws your voice."}>{heard ? "It hears you" : "Say something"}</Title>
-      <Button primary={heard} label={heard ? "Continue" : "Continue anyway"} onPress={p.next} />
+      <Title>{!allowed ? "Let Speaknib hear you" : heard ? "Speaknib can hear you" : "Say something"}</Title>
+      <Body color={c.soft} style={w.lead}>
+        {!allowed
+          ? IOS ? "It writes down only what you say while you use its yellow button." : "It listens only while you hold the voice button, or between two taps on it."
+          : heard ? "Your microphone works. Nothing is recorded here." : "Watch the wave: it follows your voice."}
+      </Body>
+      <View style={w.middle}><Wave key={String(allowed)} bars={13} tones={c.pageTones} level={allowed ? level : undefined} style={w.bigWave} /></View>
+      <Foot>
+        {allowed ? <BigKey label={heard ? "Next" : "Continue anyway"} onPress={next} /> : (
+          <>
+            <BigKey label={IOS ? "Continue" : "Allow the microphone"} onPress={allow} />
+            {!IOS && <Link label="Not now" onPress={next} />}
+          </>
+        )}
+      </Foot>
+    </>
+  );
+}
+
+function On({ title, text, next }: { title: string; text: string; next: () => void }) {
+  const c = useColors();
+  return (
+    <>
+      <Title>{title}</Title>
+      <Body color={c.soft} style={w.lead}>{text}</Body>
+      <View style={w.middle}><Wave bars={13} tones={c.pageTones} style={w.bigWave} /></View>
+      <Foot><BigKey label="Next" onPress={next} /></Foot>
     </>
   );
 }
 
 function KeyboardStep({ on, next }: { on: boolean; next: () => void }) {
-  if (on)
-    return (
-      <>
-        <Title text="In any app, hold the globe key and choose Speaknib.">The keyboard is on</Title>
-        <Button primary label="Continue" onPress={next} />
-      </>
-    );
+  if (on) return <On title="The keyboard is on" text="In any app, hold the globe key and choose Speaknib." next={next} />;
   return (
     <>
-      <Title text="In the settings that open, tap Keyboards and switch on Speaknib. It doesn't need Full Access, so leave that off.">Add the keyboard</Title>
-      <Button primary label="Open settings" onPress={() => Speaknib.openButtonSettings()} />
+      <ScrollView style={s.fill} showsVerticalScrollIndicator={false}>
+        <Title>Add the keyboard</Title>
+        <View style={w.list}>
+          <Body>1. In the settings that open, tap this</Body><Mock text="Keyboards" />
+          <Body>2. Turn it on</Body><Mock text="Speaknib" on />
+        </View>
+        <Label style={w.why}>what it can and can’t do</Label>
+        <View style={w.points}>
+          <Point>It types the words that Speaknib heard.</Point>
+          <Point>It doesn’t need Full Access, so leave that off.</Point>
+          <Point>What you type with it isn’t saved or sent anywhere.</Point>
+        </View>
+      </ScrollView>
+      <Foot>
+        <BigKey label="Open settings" onPress={() => Speaknib.openButtonSettings()} />
+        <Link label="Not now" onPress={next} />
+      </Foot>
     </>
   );
 }
@@ -241,33 +215,50 @@ function VoiceButton({ on, next }: { on: boolean; next: () => void }) {
   const c = useColors();
   const [help, setHelp] = useState(false);
   const newer = Number(Platform.Version) >= 33;
-  if (on)
-    return (
-      <>
-        <Title text="It shows up whenever you type, and stays away from password boxes.">The voice button is on</Title>
-        <Button primary label="Continue" onPress={next} />
-      </>
-    );
+  if (on) return <On title="The voice button is on" text="It shows up whenever you type, and stays away from password boxes." next={next} />;
   return (
     <>
-      <Title text="Tap it, talk, tap again. To place the button and type for you, Speaknib uses Android's accessibility access.">Add the voice button</Title>
-      <Text style={[s.text, { color: c.soft }]}>
-        With it, Speaknib sees when a keyboard is open and reads the text next to your cursor, only to put your words there. It is not used in password boxes. Nothing it sees is saved or sent anywhere.
-      </Text>
-      <Button primary label="Agree and turn on" onPress={() => Speaknib.openButtonSettings()} />
-      <Text style={[s.small, { color: c.soft }]}>In the settings, open Speaknib voice button and switch it on. Some phones keep it under Installed apps or Downloaded apps.</Text>
-      {newer && !help && <Link label="Android says it's restricted" left onPress={() => setHelp(true)} />}
-      {newer && help && (
-        <>
-          <Text style={[s.small, { color: c.soft }]}>Android does this with apps from outside the Play Store. Open App info, tap the three dots at the top, choose Allow restricted settings, then come back and try again.</Text>
-          <Button label="Open App info" onPress={() => Speaknib.openAppInfo()} />
-        </>
-      )}
+      <ScrollView style={s.fill} showsVerticalScrollIndicator={false}>
+        <Title>Let Speaknib type in your other apps</Title>
+        <View style={w.list}>
+          <Body>1. Open this. Some phones call it Installed apps</Body><Mock text="Downloaded apps" />
+          <Body>2. Tap this one</Body><Mock text="Speaknib voice button" />
+          <Body>3. Turn it on, and allow it</Body><Mock text="On" on />
+        </View>
+        <Label style={w.why}>what this access is for</Label>
+        <View style={w.points}>
+          <Point>Speaknib uses Android’s accessibility access to see when a keyboard is open, so that the button can stand above it.</Point>
+          <Point>It reads the text next to your cursor, only to put your words there.</Point>
+          <Point>It isn’t used in password boxes. Nothing it sees is saved or sent anywhere.</Point>
+        </View>
+        {newer && !help && <Link label="Android says it's restricted?" onPress={() => setHelp(true)} />}
+        {newer && help && (
+          <View style={w.help}>
+            <Body color={c.soft} style={s.smallText}>Android does this with apps from outside the Play Store. Open App info, tap the three dots at the top, choose Allow restricted settings, then come back and try again.</Body>
+            <SmallKey label="Open App info" onPress={() => Speaknib.openAppInfo()} />
+          </View>
+        )}
+      </ScrollView>
+      <Foot>
+        <BigKey label="Agree and open settings" onPress={() => Speaknib.openButtonSettings()} />
+        <Link label="Not now" onPress={next} />
+      </Foot>
     </>
   );
 }
 
-function Try({ setup: p, written, onWritten }: { setup: Setup; written: boolean; onWritten: () => void }) {
+/** A row as it looks in the phone's settings. */
+function Mock({ text, on }: { text: string; on?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={[w.mock, { backgroundColor: c.sand }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Body bold style={s.smallText}>{text}</Body>
+      {on && <View style={w.switch}><View style={w.knob} /></View>}
+    </View>
+  );
+}
+
+function Try({ setup: p, written, onWritten }: { setup: Setup; written: string; onWritten: (text: string) => void }) {
   const c = useColors();
   const [text, setText] = useState("");
   const able = p.allowed && p.button && p.language;
@@ -278,65 +269,77 @@ function Try({ setup: p, written, onWritten }: { setup: Setup; written: boolean;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [able]);
   const missing = !p.allowed ? "the microphone" : !p.button ? (IOS ? "the keyboard" : "the voice button") : !p.language && p.progress === null ? "a language" : null;
-  if (written)
+  const start = () => p.setWelcomed(true);
+  if (written || missing)
     return (
       <>
-        <Title text={IOS ? "It works the same in other apps. Before you dictate there, tap Start listening in Speaknib." : "It works the same in WhatsApp, Gmail, your browser, and anywhere else you type."}>You just wrote that by talking</Title>
-        <Text style={[w.quote, { color: c.ink }]}>{text}</Text>
-        <Button primary label="Start using Speaknib" onPress={() => p.setWelcomed(true)} />
-      </>
-    );
-  if (missing)
-    return (
-      <>
-        <Title text={`You skipped ${missing}. You can set it up on the next screen.`}>Almost there</Title>
-        <Button primary label="Continue" onPress={() => p.setWelcomed(true)} />
+        <ScrollView contentContainerStyle={w.ready}>
+          <Wave bars={13} tones={c.pageTones} style={w.readyWave} />
+          <Title size={42} style={s.center}>{written ? "You're all set" : "Almost there"}</Title>
+          <Body color={c.soft} style={[s.center, w.narrow]}>
+            {missing ? `You skipped ${missing}. You can set it up on the next screen.` : IOS ? "You just wrote this by talking. Before you dictate in other apps, tap Start listening in Speaknib." : "You just wrote this by talking. It works the same in WhatsApp, Gmail, and anywhere else you type."}
+          </Body>
+          {written !== "" && <Body style={[s.center, w.quote]}>{`“${written}”`}</Body>}
+        </ScrollView>
+        <Foot><BigKey label="Start using Speaknib" onPress={start} /></Foot>
       </>
     );
   return (
     <>
-      <Title text={p.language ? (IOS ? "Tap the box, hold the globe key and choose Speaknib. Tap its yellow button, say anything, and tap again." : "Tap the box, then the voice button. Say anything, and tap again.") : "You can try it as soon as your language is here."}>Say your first sentence</Title>
-      <TextInput
-        multiline
-        editable={p.language}
-        value={text}
-        placeholder="Tap here"
-        placeholderTextColor={c.soft}
-        onChangeText={(now) => {
-          // several words at once: spoken, not typed
-          const spoken = now.length > text.length && now.slice(text.length).trim().includes(" ");
-          setText(now);
-          if (spoken) onWritten();
-        }}
-        style={[s.input, { minHeight: 96, color: c.ink, backgroundColor: c.field, borderColor: c.line }]}
-      />
+      <ScrollView style={s.fill} keyboardShouldPersistTaps="handled">
+        <Title>Give it a try</Title>
+        <Body color={c.soft} style={w.lead}>
+          {!p.language ? "You can try it as soon as your language is here." : IOS ? "Tap the box, hold the globe key and choose Speaknib. Then hold its yellow button while you talk." : "Tap the box, then hold the yellow button while you talk. For long talks, tap it once and tap again when you're done."}
+        </Body>
+        <View style={[w.message, { borderColor: c.line, backgroundColor: c.card }]}>
+          <View style={[w.messageTop, { backgroundColor: c.sand }]}><Label>message to a friend</Label></View>
+          <Field
+            multiline
+            editable={p.language}
+            value={text}
+            placeholder="Tap here"
+            onChangeText={(now) => {
+              // several words at once: spoken, not typed
+              const spokenNow = now.length > text.length && now.slice(text.length).trim().includes(" ");
+              setText(now);
+              if (spokenNow) onWritten(now.trim());
+            }}
+            style={w.messageText}
+          />
+        </View>
+      </ScrollView>
+      <Foot><Link label="Skip" onPress={start} /></Foot>
     </>
   );
 }
 
-function Link(p: { label: string; left?: boolean; right?: boolean; onPress: () => void }) {
-  const c = useColors();
-  return (
-    <Pressable accessibilityRole="button" onPress={p.onPress} style={[w.side, p.right && { alignItems: "flex-end" }, p.left && { width: "auto", alignSelf: "flex-start" }]}>
-      <Text style={[w.chipText, p.left && w.link, { color: c.soft }]}>{p.label}</Text>
-    </Pressable>
-  );
-}
-
 const w = StyleSheet.create({
-  page: { padding: 24, paddingTop: 28, gap: 12 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 4 },
-  chip: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
-  chipText: { fontSize: 16, fontWeight: "500" },
-  link: { textDecorationLine: "underline" },
-  quote: { fontSize: 20, lineHeight: 28, fontWeight: "500", borderLeftWidth: 4, borderLeftColor: AMBER, paddingLeft: 14, marginVertical: 6 },
-  foot: { paddingHorizontal: 24, paddingTop: 8, gap: 10 },
-  wrong: { flexDirection: "row", alignItems: "center", gap: 12 },
-  track: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden" },
-  bar: { height: 6, borderRadius: 3, backgroundColor: AMBER },
-  nav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  side: { width: 72, minHeight: 48, justifyContent: "center" },
-  dots: { flexDirection: "row", gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  here: { width: 22 },
+  page: { flex: 1, paddingHorizontal: 22, width: "100%", maxWidth: 560, alignSelf: "center" },
+  top: { flexDirection: "row", alignItems: "center", minHeight: 48, marginBottom: 10 },
+  back: { marginLeft: -14 },
+  steps: { flex: 1, flexDirection: "row", gap: 6 },
+  loading: { marginBottom: 18 },
+  lead: { marginTop: 8, marginBottom: 16 },
+  foot: { paddingTop: 12 },
+  grow: { flexGrow: 1 },
+  hero: { flex: 1, borderRadius: 30 },
+  heroPage: { flexGrow: 1, padding: 26 },
+  heroWave: { flex: 1, minHeight: 150, maxHeight: 260, marginVertical: 18 },
+  heroText: { marginTop: 6 },
+  middle: { flex: 1, alignItems: "center", justifyContent: "center" },
+  bigWave: { width: "86%", height: 210 },
+  list: { marginTop: 16, gap: 9 },
+  mock: { marginLeft: 20, marginRight: 30, minHeight: 50, borderRadius: 14, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  switch: { width: 40, height: 22, borderRadius: 11, backgroundColor: "#3f8f5b", alignItems: "flex-end", justifyContent: "center", paddingHorizontal: 3 },
+  knob: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#ffffff" },
+  why: { marginTop: 22, marginBottom: 12 },
+  points: { gap: 12, paddingBottom: 8 },
+  help: { gap: 12, alignItems: "flex-start", paddingVertical: 12 },
+  message: { borderWidth: 1.5, borderRadius: 24, overflow: "hidden" },
+  messageTop: { paddingHorizontal: 18, paddingVertical: 11 },
+  messageText: { minHeight: 118, borderWidth: 0, textAlignVertical: "top", fontSize: 18, lineHeight: 26 },
+  ready: { flexGrow: 1, justifyContent: "center", alignItems: "center", gap: 14 },
+  readyWave: { width: "80%", height: 170 },
+  narrow: { maxWidth: 330 },
+  quote: { fontSize: 20, lineHeight: 28, marginTop: 6 },
 });

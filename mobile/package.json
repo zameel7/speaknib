@@ -5,6 +5,7 @@
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",
     "expo": "~58.1.5",
+    "expo-font": "~58.0.12",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
@@ -14,6 +15,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -21,7 +24,8 @@
     "apk": "./scripts/apk.sh",
     "typecheck": "tsc --noEmit",
     "start": "expo start --dev-client",
-    "engine:ios": "./scripts/engine-ios.sh"
+    "engine:ios": "./scripts/engine-ios.sh",
+    "lint": "expo lint"
   },
   "private": true
 }

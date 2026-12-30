@@ -1,117 +1,201 @@
-import { useState, type ReactNode } from "react";
-import { Image, Platform, ScrollView, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState } from "react";
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import app from "../app.json";
 import Speaknib from "../modules/speaknib";
-import { LANGUAGES, Languages, nameOf } from "./Languages";
+import { Downloads } from "./Downloads";
+import { Languages, megabytes, spoken } from "./Languages";
 import { IOS, type Setup } from "./setup";
-import { Button, s, useColors } from "./ui";
+import { BigKey, Body, Card, Field, IconKey, Label, s, SmallKey, Title, useColors } from "./ui";
+import { Wave } from "./Wave";
+
+type Page = "home" | "settings" | "languages";
 
 export function Home(p: Setup) {
   const c = useColors();
-  const [picking, setPicking] = useState(false);
-  const mine = LANGUAGES.filter((l) => p.downloaded.includes(l.model.file) && p.languages.some((x) => x.lang === l.lang));
-  const ready = p.language && p.allowed && p.button;
+  const inset = useSafeAreaInsets();
+  const [page, setPage] = useState<Page>("home");
+  const [from, setFrom] = useState<Page>("home");
+  const back = () => setPage(page === "languages" ? from : "home");
+  useEffect(() => {
+    const on = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (page === "home") return false;
+      setPage(page === "languages" ? from : "home");
+      return true;
+    });
+    return () => on.remove();
+  }, [page, from]);
+  const choose = () => {
+    setFrom(page);
+    setPage("languages");
+  };
 
+  if (page === "languages") return <Choosing setup={p} back={back} />;
   return (
-    <SafeAreaView style={[s.fill, { backgroundColor: c.page }]}>
-      <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <View style={s.brand}>
-          <Image source={require("../assets/icon.png")} style={s.logo} />
-          <Text style={[s.name, { color: c.ink }]}>Speaknib</Text>
-        </View>
-        <Text accessibilityRole="header" style={[s.title, { color: c.ink }]}>
-          {!ready ? "Talk instead of typing" : !IOS ? "Ready to listen" : p.listening ? "Listening is on" : "Start before you dictate"}
-        </Text>
-        <Text style={[s.text, { color: c.soft }]}>
-          {IOS
-            ? !ready
-              ? "A keyboard with a microphone that types what you say, without internet."
-              : p.listening
-                ? "Go to any app, hold the globe key and choose Speaknib, then tap its yellow button. Listening ends 10 minutes after the last time you dictate."
-                : "iPhone gives keyboards no microphone, so this app listens for the Speaknib keyboard. Until you tap the keyboard's yellow button, what it hears is thrown away at once."
-            : ready
-            ? "Open any app and tap a text box. The voice button appears above your keyboard: tap it, talk, tap again."
-            : "Keep the keyboard you have. Speaknib adds a voice button above it, and works without internet."}
-        </Text>
-
-        {IOS && ready && <Button primary={!p.listening} label={p.listening ? "Stop listening" : "Start listening"} onPress={() => p.setListening(!p.listening)} />}
-
-        <Step
-          title="Language"
-          done={p.language}
-          detail={
-            p.progress !== null
-              ? `Downloading ${p.progress.name}, ${Math.round(p.progress.done * 100)}%`
-              : p.language
-                ? nameOf(p.lang!)
-                : "A download of 30 to 40 MB, once. Then it works offline."
-          }
-          action={p.language ? "Add a language" : "Choose"}
-          disabled={p.progress !== null}
-          onPress={() => setPicking(true)}
-        >
-          {mine.length > 1 && (
-            <>
-              <View style={s.chips}>
-                {mine.map((l) => (
-                  <Button key={l.lang} label={l.name} primary={l.lang === p.lang} onPress={() => p.choose(l)} />
-                ))}
-              </View>
-              <Text style={[s.small, { color: c.soft }]}>{IOS ? "While listening is on, the letters next to the keyboard's yellow button switch language too." : "The letters on the voice button switch language too."}</Text>
-            </>
-          )}
-        </Step>
-        {p.error !== "" && <Text style={[s.text, { color: c.alert }]}>{p.error}</Text>}
-        <Step title="Microphone" done={p.allowed} detail={p.allowed ? "Allowed" : IOS ? "Used only while you have listening turned on." : "Used only after you tap the voice button."} action={p.allowed ? undefined : IOS ? "Continue" : "Allow"} onPress={p.allow} />
-        <Step
-          title={IOS ? "Keyboard" : "Voice button"}
-          done={p.button}
-          detail={
-            p.button
-              ? "On"
-              : IOS
-                ? "In the settings that open, tap Keyboards and switch on Speaknib. It doesn't need Full Access."
-                : "Speaknib uses Android's accessibility access to see when a keyboard is open, to read the text next to your cursor, and to type your words there. It is not used in password boxes. Nothing it sees is saved or sent anywhere."
-          }
-          action={IOS ? (p.button ? undefined : "Open settings") : p.button ? "Settings" : "Agree and turn on"}
-          onPress={() => Speaknib.openButtonSettings()}
-        />
-        {!IOS && !p.button && (
-          <View style={s.help}>
-            <Text style={[s.small, { color: c.soft }]}>
-              In the settings, open Speaknib voice button (on some phones under Installed apps or Downloaded apps) and switch it on.
-              {Number(Platform.Version) >= 33 && " If Android says the setting is restricted: open App info, tap the three dots at the top, choose Allow restricted settings, then try again."}
-            </Text>
-            {Number(Platform.Version) >= 33 && <Button label="Open App info" onPress={() => Speaknib.openAppInfo()} />}
-          </View>
-        )}
-
-        <Text style={[s.label, { color: c.ink }]}>Try it here</Text>
-        <TextInput
-          multiline
-          placeholder={IOS ? "Tap here, then choose the Speaknib keyboard" : "Tap here, then tap the voice button"}
-          placeholderTextColor={c.soft}
-          style={[s.input, { color: c.ink, backgroundColor: c.field, borderColor: c.line }]}
-        />
-        <Button label="Show the welcome again" onPress={() => p.setWelcomed(false)} />
+    <KeyboardAvoidingView behavior="padding" style={[s.fill, { backgroundColor: c.page }]}>
+      <ScrollView key={page} contentContainerStyle={[h.page, { paddingTop: inset.top + 22, paddingBottom: inset.bottom + 40 }]} keyboardShouldPersistTaps="handled">
+        {page === "home" ? <Main setup={p} settings={() => setPage("settings")} choose={choose} /> : <Settings setup={p} back={back} choose={choose} />}
       </ScrollView>
-      {picking && <Languages current={p.lang ? [p.lang] : []} downloaded={p.downloaded} onPick={(l) => { setPicking(false); p.choose(l); }} onClose={() => setPicking(false)} />}
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
-function Step(p: { title: string; detail: string; done: boolean; action?: string; disabled?: boolean; children?: ReactNode; onPress: () => void }) {
+function Main({ setup: p, settings, choose }: { setup: Setup; settings: () => void; choose: () => void }) {
+  const c = useColors();
+  const mine = spoken(p).filter((l) => p.downloaded.includes(l.model.file)).sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <>
+      <View style={h.head}>
+        <Title size={36} style={s.fill}>{"Talk anywhere\nyou can type"}</Title>
+        <IconKey icon="settings" label="Settings" onPress={settings} />
+      </View>
+      <Downloads setup={p} />
+      {!p.allowed ? (
+        <Notice title="The microphone is off" text={IOS ? "Speaknib uses it only while you have listening turned on." : "Speaknib uses it only while you hold the voice button, or between two taps on it."} action={IOS ? "Continue" : "Allow it"} onPress={p.allow} />
+      ) : !p.button ? (
+        <ButtonOff />
+      ) : !p.language ? (
+        p.progress === null && <Notice title="No language yet" text="Choose the languages you speak. Each is a download of 30 to 40 MB, once. Then it works offline." action="Choose" onPress={choose} />
+      ) : (
+        <View style={[h.hero, { backgroundColor: c.hero }]}>
+          <Wave bars={21} tones={c.tones} style={h.wave} />
+          <Body bold color={c.onHero}>{!IOS ? "Ready, even offline" : p.listening ? "Listening is on" : "Start before you dictate"}</Body>
+          <Body color={c.onHero}>
+            {!IOS
+              ? "Open any app and tap a text box. Then hold the yellow button while you talk, or tap it to start and stop."
+              : p.listening
+                ? "Go to any app, hold the globe key and choose Speaknib, then hold its yellow button while you talk. Listening ends 10 minutes after the last time you dictate."
+                : "iPhone and iPad give keyboards no microphone, so this app listens for the Speaknib keyboard. Until you use its yellow button, what it hears is thrown away at once."}
+          </Body>
+          {IOS && <View style={h.start}><BigKey label={p.listening ? "Stop listening" : "Start listening"} onPress={() => p.setListening(!p.listening)} /></View>}
+        </View>
+      )}
+      {mine.length > 1 && (
+        <Card>
+          <Label>speaking now</Label>
+          <View style={[s.chips, h.under]}>{mine.map((l) => <SmallKey key={l.lang} label={l.name} on={l.lang === p.lang} onPress={() => p.choose(l)} />)}</View>
+          <Body color={c.soft} style={[s.smallText, h.under]}>{IOS ? "The letters next to the keyboard's yellow button switch language too." : "The letters next to the yellow button switch language too."}</Body>
+        </Card>
+      )}
+      <Card>
+        <Label>try it here</Label>
+        <Field multiline placeholder={IOS ? "Tap here, then choose the Speaknib keyboard" : "Tap here, then hold the yellow button"} style={h.try} />
+      </Card>
+    </>
+  );
+}
+
+function Notice(p: { title: string; text: string; action: string; onPress: () => void }) {
   const c = useColors();
   return (
-    <View style={[s.step, { backgroundColor: c.panel, borderColor: c.line }]}>
-      <View style={s.head}>
-        <Text style={[s.label, { color: c.ink }]}>{p.title}</Text>
-        {p.done && <Text style={[s.done, { color: c.soft }]}>Done</Text>}
-      </View>
-      <Text style={[s.text, { color: c.soft }]}>{p.detail}</Text>
-      {p.children}
-      {p.action && <Button label={p.action} primary={!p.done} disabled={p.disabled} onPress={p.onPress} />}
-    </View>
+    <Card quiet style={h.notice}>
+      <Body bold>{p.title}</Body>
+      <Body color={c.soft} style={s.smallText}>{p.text}</Body>
+      <View style={h.start}><BigKey label={p.action} onPress={p.onPress} /></View>
+    </Card>
   );
 }
 
+function ButtonOff() {
+  const c = useColors();
+  if (IOS) return <Notice title="The keyboard is off" text="In the settings that open, tap Keyboards and turn on Speaknib. It doesn't need Full Access." action="Open settings" onPress={() => Speaknib.openButtonSettings()} />;
+  return (
+    <>
+      <Notice
+        title="The voice button is off"
+        text="Speaknib uses Android's accessibility access to see when a keyboard is open, to read the text next to your cursor, and to type your words there. It is not used in password boxes. Nothing it sees is saved or sent anywhere."
+        action="Agree and open settings"
+        onPress={() => Speaknib.openButtonSettings()}
+      />
+      <View style={h.help}>
+        <Body color={c.soft} style={s.smallText}>
+          In the settings, open Speaknib voice button (on some phones under Installed apps or Downloaded apps) and turn it on.
+          {Number(Platform.Version) >= 33 && " If Android says the setting is restricted: open App info, tap the three dots at the top, choose Allow restricted settings, then try again."}
+        </Body>
+        {Number(Platform.Version) >= 33 && <SmallKey label="Open App info" onPress={() => Speaknib.openAppInfo()} />}
+      </View>
+    </>
+  );
+}
+
+function Settings({ setup: p, back, choose }: { setup: Setup; back: () => void; choose: () => void }) {
+  const c = useColors();
+  return (
+    <>
+      <View style={[s.row, h.settings]}>
+        <IconKey icon="back" label="Back" onPress={back} />
+        <Title>Settings</Title>
+      </View>
+      <Card>
+        <Label>languages</Label>
+        {spoken(p).map((l) => (
+          <View key={l.lang} style={h.line}>
+            <Body style={s.fill}>{l.name}</Body>
+            <Label>{p.downloaded.includes(l.model.file) ? `on this phone, ${megabytes(l.model.size)}` : "not downloaded"}</Label>
+          </View>
+        ))}
+        <View style={[s.chips, h.under]}><SmallKey label="Change" onPress={choose} /></View>
+      </Card>
+      <Card>
+        <Label>{IOS ? "keyboard and microphone" : "voice button and microphone"}</Label>
+        <View style={h.line}><Body style={s.fill}>{IOS ? "Keyboard" : "Voice button"}</Body><Label>{p.button ? "on" : "off"}</Label></View>
+        <View style={h.line}><Body style={s.fill}>Microphone</Body><Label>{p.allowed ? "allowed" : "off"}</Label></View>
+        <View style={[s.chips, h.under]}>
+          <SmallKey label="Open settings" onPress={() => Speaknib.openButtonSettings()} />
+          {!IOS && <SmallKey label="App info" onPress={() => Speaknib.openAppInfo()} />}
+        </View>
+        {!IOS && <Body color={c.soft} style={[s.smallText, h.under]}>Drag the yellow button to move it.</Body>}
+      </Card>
+      <Card>
+        <Label>privacy</Label>
+        <Body style={[s.smallText, h.under]}>Your voice and your words stay on this device. There is no login and there are no servers. Speaknib goes online only to download a language from Hugging Face.</Body>
+      </Card>
+      <View style={s.chips}><SmallKey label="Show the welcome again" onPress={() => p.setWelcomed(false)} /></View>
+      <Body color={c.soft} style={s.smallText}>{`Speaknib ${app.expo.version}. Free and open source, Apache 2.0. Speech engine: tinyasr. Design: Rabeeh T A.`}</Body>
+    </>
+  );
+}
+
+function Choosing({ setup: p, back }: { setup: Setup; back: () => void }) {
+  const c = useColors();
+  const inset = useSafeAreaInsets();
+  const [chosen, setChosen] = useState(() => spoken(p));
+  return (
+    <KeyboardAvoidingView behavior="padding" style={[s.fill, { backgroundColor: c.page }]}>
+      <View style={[s.fill, h.narrow, { paddingTop: inset.top + 22, paddingBottom: inset.bottom + 12 }]}>
+        <View style={[s.row, h.settings]}>
+          <IconKey icon="back" label="Back" onPress={back} />
+          <Title>Languages</Title>
+        </View>
+        <Body color={c.soft} style={h.lead}>With several, you switch between them with the letters next to the yellow button.</Body>
+        <Languages
+          chosen={chosen}
+          downloaded={p.downloaded}
+          busy={p.progress !== null}
+          onChange={setChosen}
+          next="Done"
+          onNext={() => {
+            p.speak(chosen);
+            back();
+          }}
+        />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const h = StyleSheet.create({
+  page: { paddingHorizontal: 22, gap: 12, width: "100%", maxWidth: 560, alignSelf: "center" },
+  narrow: { paddingHorizontal: 22, width: "100%", maxWidth: 560, alignSelf: "center" },
+  head: { flexDirection: "row", alignItems: "flex-start", marginBottom: 8 },
+  settings: { marginLeft: -14, marginBottom: 6 },
+  lead: { marginBottom: 14 },
+  hero: { borderRadius: 26, padding: 20, gap: 4 },
+  wave: { height: 84, marginBottom: 10 },
+  start: { marginTop: 14 },
+  notice: { gap: 4 },
+  help: { gap: 12, alignItems: "flex-start", paddingHorizontal: 4, paddingBottom: 4 },
+  under: { marginTop: 10 },
+  line: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 },
+  try: { minHeight: 104, borderWidth: 0, paddingHorizontal: 0, paddingBottom: 0, textAlignVertical: "top", lineHeight: 24 },
+});

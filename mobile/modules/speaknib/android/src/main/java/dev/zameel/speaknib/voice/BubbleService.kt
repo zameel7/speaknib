@@ -78,8 +78,9 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
 
   private fun show() {
     bubble.speak(store.lang.takeIf { store.ready().size > 1 })
-    place.x = right.coerceIn(0, maxOf(0, resources.displayMetrics.widthPixels - px(Bubble.HEIGHT)))
-    place.y = (keyboardTop - px(Bubble.HEIGHT) - above).coerceIn(0, maxOf(0, resources.displayMetrics.heightPixels - px(Bubble.HEIGHT)))
+    place.x = right.coerceIn(0, maxOf(0, resources.displayMetrics.widthPixels - px(if (bubble.open) Bubble.OPEN else Bubble.HEIGHT)))
+    // the words come above the button, which stays where it is
+    place.y = (keyboardTop - px(Bubble.HEIGHT) - above).coerceIn(bubble.extra, maxOf(bubble.extra, resources.displayMetrics.heightPixels - px(Bubble.HEIGHT))) - bubble.extra
     if (shown) manager.updateViewLayout(bubble, place) else manager.addView(bubble, place)
     shown = true
   }
@@ -89,12 +90,25 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
     shown = false
   }
 
-  override fun tap() {
+  private fun look(state: Bubble.State) {
+    bubble.show(state)
+    if (shown) show()
+  }
+
+  override fun tap() = if (dictation == null) begin(Bubble.State.Listening) else release()
+
+  override fun hold() {
+    if (dictation == null) begin(Bubble.State.Holding)
+  }
+
+  override fun release() {
     dictation?.let {
-      bubble.show(Bubble.State.Finishing)
+      look(Bubble.State.Finishing)
       it.stop()
-      return
     }
+  }
+
+  private fun begin(state: Bubble.State) {
     val lang = store.lang
     val model = store.model?.let(store::file)?.takeIf { it.isFile }
     if (lang == null || model == null || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -102,7 +116,7 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
       packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
       return
     }
-    bubble.show(Bubble.State.Listening)
+    look(state)
     dictation = Dictation(
       models, model.path, lang,
       heard = { text, level -> ui.post { if (dictation != null) bubble.hear(text, level) } },
@@ -123,7 +137,7 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
     dictation = null
     // the service may have been turned off meanwhile
     if (!::bubble.isInitialized || gone) return
-    bubble.show(Bubble.State.Idle)
+    look(Bubble.State.Idle)
     when (result) {
       is Dictation.Result.Text -> if (result.text.isEmpty()) say(R.string.speaknib_nothing) else if (!type(result.text, lang)) say(R.string.speaknib_copied)
       is Dictation.Result.Failed -> Toast.makeText(this, result.why ?: getString(R.string.speaknib_silent), Toast.LENGTH_LONG).show()
@@ -135,13 +149,13 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
 
   override fun drag(dx: Float, dy: Float) {
     right = place.x - dx.toInt()
-    above = keyboardTop - px(Bubble.HEIGHT) - (place.y + dy.toInt())
+    above = keyboardTop - px(Bubble.HEIGHT) - (place.y + bubble.extra + dy.toInt())
     show()
   }
 
   override fun dropped() {
     right = place.x
-    above = keyboardTop - px(Bubble.HEIGHT) - place.y
+    above = keyboardTop - px(Bubble.HEIGHT) - place.y - bubble.extra
     store.prefs.edit().putInt("right", right).putInt("above", above).apply()
   }
 

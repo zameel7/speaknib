@@ -22,6 +22,8 @@ export function useSetup() {
   }, []);
 
   useEffect(() => {
+    // what the phone allows is only known by asking it
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
     // permissions change in Android's settings, while this app is behind them
     const app = AppState.addEventListener("change", (s) => s === "active" && refresh());

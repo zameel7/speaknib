@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { FlatList, I18nManager, Modal, Pressable, Text, TextInput, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, I18nManager, Pressable, StyleSheet, View } from "react-native";
 import catalog from "./generated/catalog.json";
 import names from "./generated/names.json";
-import { Button, s, useColors } from "./ui";
+import type { Setup } from "./setup";
+import { BigKey, Body, Field, INK, Label, SKY, s, Tick, useColors } from "./ui";
 
 export type Model = (typeof catalog.models)[number];
 export type Choice = { model: Model; lang: string; name: string };
@@ -14,6 +14,12 @@ export const LANGUAGES: Choice[] = catalog.models
   .filter((l, i, all) => all.findIndex((o) => o.lang === l.lang) === i)
   .sort((a, b) => a.name.localeCompare(b.name));
 
+export const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
+
+/** The person's languages, starting with the one in use. */
+export const spoken = (p: Pick<Setup, "languages" | "lang">): Choice[] =>
+  [...p.languages].sort((a, b) => Number(b.lang === p.lang) - Number(a.lang === p.lang)).flatMap((l) => LANGUAGES.find((x) => x.lang === l.lang) ?? []);
+
 /** The phone's own language first, then widely spoken ones. */
 export function likely(): Choice[] {
   const phone = (I18nManager.getConstants().localeIdentifier ?? "en").split(/[-_]/)[0];
@@ -23,41 +29,57 @@ export function likely(): Choice[] {
     .slice(0, 7);
 }
 
-export function Languages(p: { current: string[]; downloaded: string[]; onPick: (choice: Choice) => void; onClose: () => void }) {
+/** Every language, to choose one or more from, and the key that downloads them. */
+export function Languages(p: { chosen: Choice[]; downloaded: string[]; busy: boolean; onChange: (all: Choice[]) => void; next: string; onNext: () => void }) {
   const c = useColors();
   const [find, setFind] = useState("");
-  const shown = LANGUAGES.filter((l) => l.name.toLowerCase().includes(find.trim().toLowerCase()));
+  // what is chosen already comes first, and the order stays while choosing
+  const [all] = useState(() => [...new Set([...p.chosen, ...likely(), ...LANGUAGES])]);
+  const shown = all.filter((l) => l.name.toLowerCase().includes(find.trim().toLowerCase()));
+  const missing = [...new Set(p.chosen.map((l) => l.model))].filter((m) => !p.downloaded.includes(m.file));
   return (
-    <Modal animationType="slide" onRequestClose={p.onClose}>
-      <SafeAreaProvider>
-        <SafeAreaView style={[s.fill, { backgroundColor: c.page }]}>
-          <View style={s.top}>
-            <TextInput
-              accessibilityLabel="Find a language"
-              autoCorrect={false}
-              placeholder="Find a language"
-              placeholderTextColor={c.soft}
-              value={find}
-              onChangeText={setFind}
-              style={[s.search, { color: c.ink, backgroundColor: c.field, borderColor: c.line }]}
-            />
-            <Button label="Close" onPress={p.onClose} />
-          </View>
-          <FlatList
-            data={shown}
-            keyExtractor={(l) => l.lang}
-            keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={<Text style={[s.text, s.row, { color: c.soft }]}>No language with that name.</Text>}
-            renderItem={({ item: l }) => (
-              <Pressable accessibilityRole="button" accessibilityState={{ selected: p.current.includes(l.lang) }} onPress={() => p.onPick(l)} style={({ pressed }) => [s.row, { borderColor: c.line }, pressed && { backgroundColor: c.panel }]}>
-                <Text style={[s.rowText, { color: c.ink, fontWeight: p.current.includes(l.lang) ? "700" : "400" }]}>{l.name}</Text>
-                <Text style={[s.small, { color: c.soft }]}>{p.downloaded.includes(l.model.file) ? "Downloaded" : `${Math.round(l.model.size / 1e6)} MB`}</Text>
-              </Pressable>
-            )}
-          />
-        </SafeAreaView>
-      </SafeAreaProvider>
-    </Modal>
+    <>
+      <Field accessibilityLabel="Search languages" autoCorrect={false} placeholder="Search languages" value={find} onChangeText={setFind} />
+      <FlatList
+        data={shown}
+        style={l.list}
+        contentContainerStyle={l.rows}
+        keyExtractor={(x) => x.lang}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={<Body color={c.soft} style={l.none}>No language with that name.</Body>}
+        renderItem={({ item }) => {
+          const on = p.chosen.includes(item);
+          return (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on, disabled: p.busy }}
+              disabled={p.busy}
+              onPress={() => p.onChange(on ? p.chosen.filter((x) => x !== item) : [...p.chosen, item])}
+              style={({ pressed }) => [l.row, { backgroundColor: on ? SKY : c.card, borderColor: on ? c.edge : c.line }, pressed && s.dim]}
+            >
+              <Body color={on ? INK : c.ink} style={s.fill}>{item.name}</Body>
+              <Label color={on ? INK : c.soft}>{p.downloaded.includes(item.model.file) ? "on this phone" : megabytes(item.model.size)}</Label>
+              {on && <Tick color={INK} />}
+            </Pressable>
+          );
+        }}
+      />
+      <View style={l.foot}>
+        <BigKey
+          label={p.busy ? "Downloading" : !p.chosen.length ? "Choose a language" : missing.length ? `Download, ${megabytes(missing.reduce((sum, m) => sum + m.size, 0))}` : p.next}
+          disabled={p.busy || !p.chosen.length}
+          onPress={p.onNext}
+        />
+      </View>
+    </>
   );
 }
 
+const l = StyleSheet.create({
+  list: { flex: 1, marginTop: 12, borderRadius: 18 },
+  rows: { gap: 8, paddingBottom: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 11 },
+  none: { padding: 18 },
+  foot: { paddingTop: 12 },
+});
