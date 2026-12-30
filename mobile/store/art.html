@@ -2,9 +2,9 @@
 <!-- The store pictures. scripts/store-art.sh opens this at each size and takes a screenshot. -->
 <meta charset="utf-8">
 <style>
-@font-face { font-family: Gabarito; src: url(../../site/fonts/gabarito.woff2); font-weight: 400 900; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #ffb627; color: #1d2433; }
-h1 { position: absolute; margin: 0; font: 800 1px/0.93 Gabarito; letter-spacing: -0.03em; white-space: nowrap; text-align: center; transform: translate(-50%, -50%); }
+@font-face { font-family: Newsreader; src: url(../assets/fonts/Newsreader.ttf); font-weight: 200 800; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d3e3f6; color: #1d2433; }
+h1 { position: absolute; margin: 0; font: 400 1px/0.98 Newsreader; font-variation-settings: "opsz" 72; letter-spacing: -0.025em; white-space: nowrap; text-align: center; transform: translate(-50%, -50%); }
 svg { position: absolute; inset: 0; }
 </style>
 <svg id="art" fill="none" stroke="#1d2433" stroke-linecap="round" stroke-linejoin="round"></svg>
@@ -12,9 +12,9 @@ svg { position: absolute; inset: 0; }
 <script>
   // where the words, the line and the nib go, as parts of the picture. Words stay in the stores' safe area.
   const LOOKS = {
-    header: { size: 0.17, x: 0.5, y: 0.5, line: 0.86, end: 0.775, nib: 0.00088, loud: 0.11 },
-    search: { size: 0.145, x: 0.5, y: 0.485, line: 0.82, end: 0.755, nib: 0.0006, loud: 0.09 },
-    play: { size: 0.24, x: 0.4, y: 0.4, line: 0.84, end: 0.75, nib: 0.00095, loud: 0.11 },
+    header: { size: 0.19, x: 0.5, y: 0.5, line: 0.86, end: 0.775, nib: 0.00088, loud: 0.11 },
+    search: { size: 0.165, x: 0.5, y: 0.485, line: 0.82, end: 0.755, nib: 0.0006, loud: 0.09 },
+    play: { size: 0.27, x: 0.4, y: 0.4, line: 0.84, end: 0.75, nib: 0.00095, loud: 0.11 },
   };
   const W = innerWidth, H = innerHeight, look = LOOKS[location.hash.slice(1)] ?? LOOKS.header;
   Object.assign(words.style, { fontSize: `${look.size * H}px`, left: `${look.x * W}px`, top: `${look.y * H}px` });
@@ -24,14 +24,14 @@ svg { position: absolute; inset: 0; }
   for (let x = step / 2, n = 0; x < turn - step; x += step, n++) {
     const fade = Math.min(1, (turn - x) / (turn * 0.6)) ** 1.2;
     const h = thick * 0.4 + look.loud * H * fade * Math.abs(Math.sin(n * 0.83 + 0.6) * 0.65 + Math.sin(n * 0.37 + 1.9) * 0.45);
-    out += `<path d="M${x} ${mid - h}V${mid + h}" stroke-width="${thick}"/>`;
+    for (const [tone, part] of [["#eaf2fb", 1], ["#8db4e2", 0.72], ["#2f5f9e", 0.42]]) out += `<path d="M${x} ${mid - h * part}V${mid + h * part}" stroke="${tone}" stroke-width="${thick * 1.15}"/>`;
   }
   let d = `M${turn} ${mid}`;
   for (let i = 1; i <= 240; i++) {
     const t = i / 240, calm = (1 - t) ** 0.8 * Math.min(1, t * 6);
     d += `L${turn + t * (end - turn)} ${mid - look.loud * 0.75 * H * calm * Math.sin(t * ((end - turn) / H) * 15)}`;
   }
-  out += `<path d="${d}" stroke-width="${thick}"/>`;
+  out += `<path d="${d}" stroke="#2f5f9e" stroke-width="${thick}"/>`;
   const k = look.nib * H;
   out += `<g transform="translate(${end - 232 * k} ${mid - 792 * k}) scale(${k})"><path d="M247 777L557.4 742.5A250 250 0 1 0 281.5 466.6Z" fill="#1d2433" stroke-width="24"/><path d="M262 762L530 494" stroke="#ffb627" stroke-width="30" stroke-linecap="butt"/><circle cx="530" cy="494" r="66" fill="#ffb627" stroke="none"/></g>`;
   art.setAttribute("width", W); art.setAttribute("height", H); art.innerHTML = out;

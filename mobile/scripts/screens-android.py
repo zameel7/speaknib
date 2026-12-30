@@ -78,7 +78,7 @@ shot("5-button")
 adb("shell", "input", "keyevent", "HOME")
 time.sleep(3)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(3)
+time.sleep(10)
 if "voice button is on" in screen():
     tap("Next")
 find("Tap the box", 240)
