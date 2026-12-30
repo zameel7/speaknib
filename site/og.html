@@ -6,7 +6,7 @@
 @font-face { font-family: Atkinson; src: url(fonts/atkinsonhyperlegiblenext.woff2); font-weight: 200 800; }
 body { position: relative; width: 1200px; height: 630px; margin: 0; overflow: hidden; background: #d3e3f6; color: #1d2433; }
 i { position: absolute; left: 60px; top: 42px; width: 254px; height: 62px; background: currentColor; mask: url(wordmark.svg) left center / contain no-repeat; }
-h1 { position: absolute; left: 58px; top: 150px; margin: 0; font: 400 122px/0.98 Newsreader; letter-spacing: -0.03em; }
+h1 { position: absolute; left: 58px; top: 136px; margin: 0; font: 400 112px/1 Newsreader; letter-spacing: -0.03em; }
 p { position: absolute; right: 62px; top: 51px; margin: 0; font: 600 30px/1.2 Atkinson; }
 svg { position: absolute; inset: 0; }
 </style>
@@ -16,15 +16,15 @@ svg { position: absolute; inset: 0; }
 <svg width="1200" height="630" fill="none" stroke="#1d2433" stroke-linecap="round"></svg>
 <script>
   // a voice on the left settles into a line of ink, which the nib is still writing
-  const mid = 530, tip = [930, 530], svg = document.querySelector("svg");
+  const mid = 510, tip = [1000, 510], svg = document.querySelector("svg");
   let out = "";
   for (let x = 14, n = 0; x < 560; x += 21, n++) {
     const fade = Math.min(1, (590 - x) / 330) ** 1.3;
     const h = 5 + 66 * fade * Math.abs(Math.sin(n * 0.83 + 0.6) * 0.65 + Math.sin(n * 0.37 + 1.9) * 0.45);
     for (const [tone, part] of [["#f0f6fd", 1], ["#8db4e2", 0.72], ["#2f5f9e", 0.42]]) out += `<path d="M${x} ${mid - h * part}V${mid + h * part}" stroke="${tone}" stroke-width="12"/>`;
   }
-  out += `<path d="M578 ${mid}C612 ${mid} 622 472 652 476S664 576 698 572S716 480 748 484S764 566 796 560S822 504 850 510S880 ${mid + 8} ${tip[0]} ${tip[1]}" stroke="#2f5f9e" stroke-width="11"/>`;
-  const k = 0.43;
+  out += `<path d="M578 ${mid}C612 ${mid} 622 472 652 476S664 576 698 572S716 480 748 484S764 566 796 560S822 484 850 490S930 ${mid + 8} ${tip[0]} ${tip[1]}" stroke="#2f5f9e" stroke-width="11"/>`;
+  const k = 0.27;
   out += `<g transform="translate(${tip[0] - 232 * k} ${tip[1] - 792 * k}) scale(${k})"><path d="M247 777L557.4 742.5A250 250 0 1 0 281.5 466.6Z" fill="#1d2433" stroke-width="24" stroke-linejoin="round"/><path d="M262 762L530 494" stroke="#ffb627" stroke-width="30" stroke-linecap="butt"/><circle cx="530" cy="494" r="66" fill="#ffb627" stroke="none"/></g>`;
   svg.innerHTML = out;
 </script>

@@ -70,10 +70,10 @@ pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 
 .versus { padding: clamp(64px, 10vw, 120px) 0; } .scroll { overflow-x: auto; margin: 32px 0 20px; }
 table { border-collapse: collapse; width: 100%; min-width: 640px; } th, td { text-align: left; vertical-align: top; padding: 14px 18px; border-bottom: 1px solid var(--line); } thead th { font-weight: 700; border-bottom: 2px solid var(--ink); } tbody th { font-weight: 600; }
-.pick { margin-top: 28px; } #vs-calls table { min-width: 0; }
+.pick { margin-top: 28px; } .swipe { display: none; margin: 18px 0 -18px; } #vs-calls table { min-width: 0; }
 .versus td:nth-child(2):not(:first-child), .versus thead th:nth-child(2), .prose .scroll td:nth-child(2) { background: #eaf2fb; }
 
-.langs { background: var(--sky); padding: clamp(64px, 10vw, 120px) 0; } .langs h2 { max-width: 20ch; } .langs .lead { max-width: 60ch; } .names { font: 400 clamp(1.4rem, 2.7vw, 2.2rem)/1.35 Newsreader, serif; margin: 32px 0; } .names span { margin-right: 0.45em; display: inline-block; }
+.langs { background: var(--sky); padding: clamp(64px, 10vw, 120px) 0; } .langs h2 { max-width: 24ch; } .langs .lead { max-width: 60ch; } .names { font: 400 clamp(1.4rem, 2.7vw, 2.2rem)/1.35 Newsreader, serif; margin: 32px 0; } .names span { margin-right: 0.45em; display: inline-block; }
 .read { padding: clamp(64px, 10vw, 120px) 0 clamp(40px, 6vw, 72px); } .index { list-style: none; padding: 0; margin: 32px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); column-gap: 56px; }
 .index a { display: block; text-decoration: none; padding: 20px 0; border-top: 1px solid var(--line); height: 100%; } .index b { display: block; font: 400 1.6rem/1.2 Newsreader, serif; margin-bottom: 6px; } .index a:hover b { text-decoration: underline; } .index span { color: var(--soft); }
 .ask { padding: clamp(40px, 6vw, 72px) 0 clamp(64px, 10vw, 120px); } .ask .wrap { display: grid; grid-template-columns: 1fr 2fr; gap: 24px 56px; } details { border-bottom: 1px solid var(--line); padding: 16px 0; } summary { font-weight: 650; font-size: 1.2rem; cursor: pointer; } details p { margin: 12px 0 0; max-width: 65ch; } .ask div > p { margin-top: 20px; }
@@ -101,6 +101,7 @@ footer { background: var(--ink); color: var(--white); padding: 64px 0 48px; } fo
   footer .wrap { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
+  .swipe:has(+ .scroll:not([hidden])) { display: block; } .brew code { font-size: 0.72rem; white-space: normal; }
   .menu { display: block; margin-left: auto; padding: 0 12px; } .top .wrap { gap: 10px; } .btn.small { padding: 0.45em 0.8em; } .brand i { width: 104px; } .bar { grid-template-columns: 1fr; } .bar i, .bar b { grid-column: 1; }
   .facts ul { grid-template-columns: 1fr; gap: 20px; }
   .top nav { display: none; }

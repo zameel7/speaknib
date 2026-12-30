@@ -77,8 +77,9 @@ export const home = ({ ROOT, REPO, guides, faq, esc }) => `
 </div></section>
 
 <section class="versus" id="compare"><div class="wrap">
-<h2>What dictation costs elsewhere</h2>
+<h2>What the others cost</h2>
 <div class="pick" role="group" aria-label="Compare for"><button type="button" aria-pressed="true" data-table="vs-dictation">For dictation</button><button type="button" aria-pressed="false" data-table="vs-calls">For calls</button></div>
+<p class="fine swipe">Swipe the table to see the others.</p>
 <div class="scroll" id="vs-dictation" tabindex="0" role="region" aria-label="Compared for dictation"><table>
 <thead><tr><td></td><th scope="col">Speaknib</th><th scope="col"><a href="${ROOT}/compare/wispr-flow/">Wispr Flow</a></th><th scope="col"><a href="${ROOT}/compare/superwhisper/">Superwhisper</a></th><th scope="col"><a href="${ROOT}/compare/macwhisper/">MacWhisper</a></th></tr></thead>
 <tbody>
@@ -159,7 +160,7 @@ and we were the only place with the lights on.</pre></figure>
 <div class="systems">
 <div data-card="mac">${LAPTOP}<h3>Mac</h3><p>macOS 14.6 or later, Apple silicon. Signed, and notarized by Apple.</p><a class="btn" data-os="mac" href="${REPO}/releases">Download for Mac</a>${brew}</div>
 <div data-card="win">${WINDOW}<h3>Windows</h3><p>Not signed yet, so Windows will warn you. Choose More info, then Run anyway.</p><a class="btn" data-os="win" href="${REPO}/releases">Download for Windows</a></div>
-<div data-card="deb">${SHELL}<h3>Linux</h3><p>Works best in an X11 session. Wayland limits what it can type into.</p><a class="btn" data-os="deb" href="${REPO}/releases">Download .deb</a> <a class="btn line" data-os="appimage" href="${REPO}/releases">AppImage</a></div>
+<div data-card="deb">${SHELL}<h3>Linux</h3><p>Works best in an X11 session. Wayland limits what it can type into.</p><p class="row"><a class="btn" data-os="deb" href="${REPO}/releases">Download .deb</a><a class="btn line" data-os="appimage" href="${REPO}/releases">AppImage</a></p></div>
 <div data-card="phone">${PHONE}<h3>iPhone, iPad and Android</h3><p>${STORES.ios && STORES.android ? "Free, in both stores." : "Testers have it now. Coming soon to the App Store and Google Play."}</p>${STORES.ios ? `<a class="btn" href="${STORES.ios}">App Store</a> ` : ""}${STORES.android ? `<a class="btn" href="${STORES.android}">Google Play</a>` : ""}${STORES.ios || STORES.android ? "" : `<a class="btn line" href="#phones">See the phone app</a>`}</div>
 </div>
 <p class="fine">This is an early version, and the Windows and Linux builds have had little testing. <a href="${REPO}/issues">Tell us what breaks</a>.</p>
