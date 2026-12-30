@@ -33,7 +33,7 @@ const pushBars = (bars, loud) => {
       const fade = Math.min(1, (end + step - x) / (end * 0.6)) ** 1.2, lift = Math.max(0, 1 - Math.abs(x - near) / 130);
       const voice = 0.3 + 0.7 * Math.abs(Math.sin(n * 0.83 + t / 380) * 0.62 + Math.sin(n * 0.37 - t / 610) * 0.5);
       const size = 3 + room * Math.min(1, fade * loud * voice + lift * 0.55);
-      for (const [tone, part] of [["#f0f6fd", 1], ["#8db4e2", 0.72], ["#2f5f9e", 0.42]]) {
+      for (const [tone, part] of [["#f1f1ee", 1], ["#ffb627", 0.72], ["#1a1a1a", 0.42]]) {
         ctx.strokeStyle = tone;
         ctx.beginPath();
         ctx.moveTo(x, mid - size * part);
@@ -43,7 +43,7 @@ const pushBars = (bars, loud) => {
     }
     // the line, calmer the closer it is to the words
     const from = end + step * 0.6, to = small ? w + 20 : w * 0.47 - 14;
-    ctx.strokeStyle = "#2f5f9e";
+    ctx.strokeStyle = "#1a1a1a";
     ctx.lineWidth = small ? 5 : 7;
     ctx.beginPath();
     for (let x = from; x <= to; x += 3) {

@@ -15,7 +15,7 @@ const date = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", mo
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "home.css", "home.js", "race.webp"]) cpSync(join(here, f), join(out, f), { recursive: true });
+for (const f of ["fonts", "style.css", "site.js", "stats.js", "icon.svg", "wordmark.svg", "og.png", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "home.css", "home.js", "art-walk.webp", "art-ride.webp", "art-meet.webp"]) cpSync(join(here, f), join(out, f), { recursive: true });
 
 function load(dir) {
   return readdirSync(join(here, dir)).filter((f) => f.endsWith(".md")).map((f) => {
@@ -55,11 +55,11 @@ ${index ? `<link rel="canonical" href="${SITE}${path}">` : '<meta name="robots" 
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="Speaknib">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/og.png?v=5"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Speaknib: free dictation that stays on your device"><meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#d3e3f6">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${ROOT}/favicon.ico" sizes="48x48"><link rel="icon" href="${ROOT}/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${ROOT}/apple-touch-icon.png"><link rel="manifest" href="${ROOT}/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Speaknib guides" href="${ROOT}/feed.xml">
-<link rel="preload" href="${ROOT}/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${ROOT}/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ROOT}/style.css">${path === "/" ? `<link rel="stylesheet" href="${ROOT}/home.css">` : ""}
 ${ld.map((d) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...d }).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>

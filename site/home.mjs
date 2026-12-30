@@ -28,6 +28,7 @@ export const home = ({ ROOT, REPO, faq, langs, esc }) => `
 <p class="fine" data-note>Free and open source.</p>
 </div>
 </div>
+<img class="walk" src="${ROOT}/art-walk.webp" width="774" height="622" alt="Someone talking as they walk, while a giant pen writes down what they say">
 </div>
 <div class="ink" id="ink" aria-hidden="true"><canvas></canvas><p><span id="written">Your voice turns into ink.</span>${nib}</p></div>
 <div class="wrap"><ul class="devices" aria-label="Where it runs">${devices.map(([os, name, svg]) => `<li><a href="${ready(os) || "#phones"}">${svg}<b>${name}</b><span>${ready(os) ? "Ready" : "Coming soon"}</span></a></li>`).join("")}</ul>
@@ -78,7 +79,7 @@ export const home = ({ ROOT, REPO, faq, langs, esc }) => `
 <h2>Three times faster than thumbs</h2>
 <div class="tracks">
 <div><h3>Phone keyboard</h3><p class="wpm">52 <small>words a minute</small></p><p class="line" data-speed="52"></p><p class="time"><b>0.0</b> seconds</p></div>
-<div class="fast"><h3>Talking</h3><p class="wpm">153 <small>words a minute</small></p><p class="line" data-speed="153"></p><p class="time"><b>0.0</b> seconds</p></div>
+<div class="fast"><h3>Talking</h3><p class="wpm">153 <small>words a minute</small></p><img class="ride" src="${ROOT}/art-ride.webp" width="640" height="275" alt="" loading="lazy"><p class="line" data-speed="153"></p><p class="time"><b>0.0</b> seconds</p></div>
 </div>
 <p><button type="button" class="btn line" id="again">Race again</button></p>
 <p class="fine">English, in <a href="https://arxiv.org/abs/1608.07323">a study by Stanford, the University of Washington and Baidu</a>. On a computer keyboard the gap is smaller, about twice as fast for a quick typist.</p>
@@ -104,7 +105,7 @@ export const home = ({ ROOT, REPO, faq, langs, esc }) => `
 </div></section>
 
 <section class="call" id="calls"><div class="wrap">
-<div class="side"><h2>It writes down your calls too</h2>
+<div class="side"><img src="${ROOT}/art-meet.webp" width="918" height="699" alt="Three people talking at a table while a giant pen takes notes" loading="lazy"><h2>It writes down your calls too</h2>
 <p>On your computer, press Record before a Zoom, Meet or Teams call. Speaknib hears your microphone and your computer's sound, and keeps them apart. No bot joins, and nothing is uploaded.</p>
 <p>When you stop, it tells the other voices apart, so you can name them. Recordings you already have work too: drop in a file, and take out <a href="${ROOT}/guides/make-srt-subtitles/">text or subtitles</a>.</p>
 <div class="names-for"><p id="names-label">Try it: name the voices</p>
