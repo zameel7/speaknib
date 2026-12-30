@@ -20,6 +20,6 @@ if [ $kind = play ]; then
 else
   # the simulator can't show our keyboard, so these are the screens that say most
   shot 1 1-hello "Talk instead of typing" ink & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "It hears your language" sky & wait
-  shot 4 8-dictionary "Names, spelled right" white & shot 5 a-snippets "Say a little, type a lot" sky & shot 6 9-style "Formal or casual" white & wait
+  shot 4 8-dictionary "Names, spelled right" white & shot 5 7-home "Works without internet" sky & shot 6 9-style "Formal or casual" white & wait
 fi
 ls "screenshots/$kind"
