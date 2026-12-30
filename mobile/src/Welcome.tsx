@@ -60,7 +60,7 @@ export function Welcome(p: Setup & { /** Asked for in the settings. */ again: bo
   }, [p.button]);
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[s.fill, { backgroundColor: c.page }]}>
+    <KeyboardAvoidingView behavior="padding" enabled={!IOS} style={[s.fill, { backgroundColor: c.page }]}>
       <View style={[w.page, { paddingTop: inset.top + 8, paddingBottom: typing ? 8 : inset.bottom + 10 }]}>
         <View style={w.top}>
           {at > 0 && <View style={w.back}><IconKey icon="back" label="Back" onPress={() => go(at - 1)} /></View>}
@@ -185,7 +185,7 @@ function On({ title, text, next }: { title: string; text: string; next: () => vo
 }
 
 function KeyboardStep({ on, next }: { on: boolean; next: () => void }) {
-  if (on) return <On title="The keyboard is on" text="In any app, hold the globe key and choose Speaknib." next={next} />;
+  if (on) return <On title="The keyboard is on" text="In any app, hold the globe key and choose Speaknib. If it says that Full Access is off, turn that on in Settings too." next={next} />;
   return (
     <>
       <ScrollView style={s.fill} showsVerticalScrollIndicator={false}>
@@ -193,12 +193,13 @@ function KeyboardStep({ on, next }: { on: boolean; next: () => void }) {
         <View style={w.list}>
           <Body>1. In the settings that open, tap this</Body><Mock text="Keyboards" />
           <Body>2. Turn it on</Body><Mock text="Speaknib" on />
+          <Body>3. Turn this on, and allow it</Body><Mock text="Allow Full Access" on />
         </View>
-        <Label style={w.why}>what it can and can’t do</Label>
+        <Label style={w.why}>why full access</Label>
         <View style={w.points}>
-          <Point>It types the words that Speaknib heard.</Point>
-          <Point>It doesn’t need Full Access, so leave that off.</Point>
-          <Point>What you type with it isn’t saved or sent anywhere.</Point>
+          <Point>iOS lets a keyboard hear you only with Full Access. Without it, the keys work and dictation doesn’t.</Point>
+          <Point>iOS warns that a keyboard could then send what you type to its developer. Speaknib doesn’t: what you say becomes text on this device.</Point>
+          <Point>What you type with the keys isn’t saved or sent anywhere.</Point>
         </View>
       </ScrollView>
       <Foot>
@@ -267,17 +268,12 @@ function Practice({ setup: p, tap, next }: { setup: Setup; tap: boolean; next: (
   const [text, setText] = useState("");
   const [written, setWritten] = useState("");
   const skipped = missing(p);
-  const able = p.allowed && p.button && p.language;
-  const { listening, setListening } = p;
-  useEffect(() => {
-    if (IOS && able && !listening) setListening(true);
-    // once: the person may turn it off
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [able]);
   const how = tap ? "Tap the yellow button once, talk, and tap again when you're done. Good for long talks." : "Then hold the yellow button while you talk, and let go.";
+  const foot = <Foot>{written || skipped ? <BigKey label="Next" onPress={() => { Keyboard.dismiss(); next(); }} /> : <Link label="Skip" onPress={() => { Keyboard.dismiss(); next(); }} />}</Foot>;
+  // on an iPad the tall keyboard left no room between the box and a button at the bottom
   return (
     <>
-      <ScrollView style={s.fill} keyboardShouldPersistTaps="handled">
+      <ScrollView style={s.fill} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={IOS}>
         <Title>{written ? "Just like that" : tap ? "Or tap it" : "Give it a try"}</Title>
         <Body color={c.soft} style={w.lead}>
           {skipped ? `You skipped ${skipped}, so there is nothing to try yet. You can set it up on the home page.`
@@ -306,8 +302,9 @@ function Practice({ setup: p, tap, next }: { setup: Setup; tap: boolean; next: (
             />
           </View>
         )}
+        {IOS && foot}
       </ScrollView>
-      <Foot>{written || skipped ? <BigKey label="Next" onPress={() => { Keyboard.dismiss(); next(); }} /> : <Link label="Skip" onPress={() => { Keyboard.dismiss(); next(); }} />}</Foot>
+      {!IOS && foot}
     </>
   );
 }

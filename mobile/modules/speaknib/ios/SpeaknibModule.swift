@@ -5,26 +5,21 @@ public class SpeaknibModule: Module {
   public func definition() -> ModuleDefinition {
     Name("Speaknib")
 
-    Events("onProgress", "onLevel", "onSession")
+    Events("onProgress", "onLevel")
 
-    OnCreate {
-      DispatchQueue.main.async {
-        Listener.shared.onChange = { [weak self] in self?.sendEvent("onSession") }
-      }
-    }
+    OnCreate { Store.moveIn() }
 
     Function("state") { () -> [String: Any?] in
       let keyboards = UserDefaults.standard.stringArray(forKey: "AppleKeyboards") ?? []
       return [
         "button": keyboards.contains { $0.hasPrefix("\(Bundle.main.bundleIdentifier ?? "").") },
         "microphone": AVAudioSession.sharedInstance().recordPermission == .granted,
-        "auto": Store.auto,
-        "model": Store.model,
-        "lang": Store.lang,
-        "downloaded": Store.downloaded(),
-        "languages": Store.languages.map { $0.split(separator: "|").map(String.init) }.filter { $0.count == 2 }.map { ["model": $0[0], "lang": $0[1]] },
+        "auto": Shelf.auto,
+        "model": Shelf.model,
+        "lang": Shelf.lang,
+        "downloaded": Shelf.downloaded(),
+        "languages": Shelf.languages.map { $0.split(separator: "|").map(String.init) }.filter { $0.count == 2 }.map { ["model": $0[0], "lang": $0[1]] },
         "welcomed": Store.welcomed,
-        "session": Listener.shared.until.map { $0.timeIntervalSince1970 * 1000 },
       ]
     }
 
@@ -32,17 +27,14 @@ public class SpeaknibModule: Module {
       try await Store.download(file, from: url, size: size, sha256: sha256) { [weak self] done in
         self?.sendEvent("onProgress", ["file": file, "done": done])
       }
-      await MainActor.run { Listener.shared.languagesChanged() }
     }
 
     Function("choose") { (model: String, lang: String) in
-      Store.choose(model, lang)
-      DispatchQueue.main.async { Listener.shared.languagesChanged() }
+      Shelf.choose(model, lang)
     }
 
     Function("detect") {
-      Store.detect()
-      DispatchQueue.main.async { Listener.shared.languagesChanged() }
+      Shelf.detect()
     }
 
     Function("read") { (name: String) in Memory.read(name) }
@@ -56,8 +48,7 @@ public class SpeaknibModule: Module {
     AsyncFunction("readContacts") { () async throws -> Int? in try await Memory.readContacts() }
 
     Function("setLanguages") { (all: [[String: String]]) in
-      Store.languages = all.compactMap { it in it["model"].flatMap { model in it["lang"].map { "\(model)|\($0)" } } }
-      DispatchQueue.main.async { Listener.shared.languagesChanged() }
+      Shelf.languages = all.compactMap { it in it["model"].flatMap { model in it["lang"].map { "\(model)|\($0)" } } }
     }
 
     Function("setWelcomed") { (done: Bool) in Store.welcomed = done }
@@ -66,17 +57,12 @@ public class SpeaknibModule: Module {
       AVAudioSession.sharedInstance().requestRecordPermission { promise.resolve($0) }
     }
 
-    AsyncFunction("startSession") { try Listener.shared.start() }.runOnQueue(.main)
-
-    AsyncFunction("endSession") { Listener.shared.stop() }.runOnQueue(.main)
-
-    // the welcome shows the voice as a line; it uses the session that the next steps need anyway
+    // the welcome shows the voice as a line
     AsyncFunction("listen") {
-      Listener.shared.onLevel = { [weak self] in self?.sendEvent("onLevel", ["level": $0]) }
-      try Listener.shared.start()
+      try Meter.shared.start { [weak self] in self?.sendEvent("onLevel", ["level": $0]) }
     }.runOnQueue(.main)
 
-    AsyncFunction("stopListening") { Listener.shared.onLevel = nil }.runOnQueue(.main)
+    AsyncFunction("stopListening") { Meter.shared.stop() }.runOnQueue(.main)
 
     AsyncFunction("openAppInfo") { self.openSettings() }.runOnQueue(.main)
 

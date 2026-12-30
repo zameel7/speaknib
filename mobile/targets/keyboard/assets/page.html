@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8"><script>
+// The page that the keyboard keeps out of sight (Hearing.swift). iOS gives a keyboard no microphone and little memory,
+// but gives both to a web page in it. Nothing here goes online: files come from the app's own folder.
+const tell = (m) => webkit.messageHandlers.hearing.postMessage(m);
+const bring = async (name) => {
+  const r = await fetch("speaknib://files/" + name);
+  if (!r.ok) throw new Error(name + " is missing");
+  return r.arrayBuffer();
+};
+
+let worker, mic = null, beat = 0;
+const loaded = new Set();
+
+async function open(files) {
+  worker = new Worker(URL.createObjectURL(new Blob([await (await fetch("speaknib://files/worker.js")).text()], { type: "text/javascript" })));
+  worker.onmessage = ({ data }) => tell(data);
+  worker.onerror = (e) => tell({ broken: String(e.message) });
+  const wasm = await bring("engine.wasm");
+  worker.postMessage({ do: "engine", wasm, files }, [wasm]);
+}
+
+/** Models that are not here yet, one after another. */
+async function models(names) {
+  for (const name of names.filter((n) => !loaded.has(n))) {
+    loaded.add(name);
+    try {
+      const data = await bring(name);
+      worker.postMessage({ do: "model", name, data }, [data]);
+    } catch (e) {
+      loaded.delete(name);
+      tell({ problem: "This language could not be opened. Download it again in Speaknib." });
+    }
+  }
+}
+
+async function start(among) {
+  stop();
+  const me = (mic = { open: true });
+  beat = performance.now();
+  const lost = (why) => { if (me.open) { stop(); tell({ lost: why }); } };
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+    me.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+    if (!me.open) return me.stream.getTracks().forEach((t) => t.stop());
+    me.stream.getAudioTracks()[0].onended = () => lost("ended");
+    // made only now: it may take the sound away from other apps
+    const audio = (me.audio = new AudioContext());
+    await audio.resume();
+    if (!me.open) return audio.close();
+    worker.postMessage({ do: "start", among });
+    const step = audio.sampleRate / 16000, node = (me.node = audio.createScriptProcessor(2048, 1, 1));
+    let at = 0, sum = 0, n = 0;
+    node.onaudioprocess = ({ inputBuffer }) => {
+      const out = [];
+      let loud = 0;
+      for (const v of inputBuffer.getChannelData(0)) {
+        loud = Math.max(loud, Math.abs(v));
+        sum += v; n++;
+        if (++at >= step) { at -= step; out.push(sum / n); sum = n = 0; }
+      }
+      const pcm = new Float32Array(out);
+      worker.postMessage({ do: "pcm", pcm }, [pcm.buffer]);
+      tell({ level: loud });
+    };
+    audio.createMediaStreamSource(me.stream).connect(node);
+    // it only runs when it leads somewhere; nothing is written to its output, so nothing is heard
+    node.connect(audio.destination);
+    // the keyboard is gone: never listen on without it
+    me.watch = setInterval(() => performance.now() - beat > 3000 && lost("alone"), 500);
+    tell({ started: true });
+  } catch (e) {
+    lost(e.name + ": " + e.message);
+  }
+}
+
+function stop() {
+  const me = mic;
+  mic = null;
+  if (!me?.open) return;
+  me.open = false;
+  clearInterval(me.watch);
+  if (me.node) me.node.onaudioprocess = null;
+  me.stream?.getTracks().forEach((t) => t.stop());
+  me.audio?.close().catch(() => {});
+  if (navigator.audioSession) navigator.audioSession.type = "auto";
+}
+
+const finish = () => { stop(); worker.postMessage({ do: "finish" }); };
+const cancel = () => { stop(); worker?.postMessage({ do: "drop" }); };
+const alive = () => { beat = performance.now(); };
+addEventListener("pagehide", stop);
+tell({ page: true });
+</script>

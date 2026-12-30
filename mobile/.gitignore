@@ -47,3 +47,6 @@ yarn-error.*
 /modules/speaknib/android/build
 /src/generated
 /modules/speaknib/ios/SpeaknibEngine.xcframework
+
+# built by scripts/engine-web.sh
+/targets/keyboard/assets/engine.wasm

@@ -7,87 +7,39 @@ struct Problem: LocalizedError {
   init(_ text: String) { errorDescription = text }
 }
 
-/// The downloaded languages and the chosen one.
+/// Downloads languages to where the keyboard finds them.
 enum Store {
-  private static let defaults = UserDefaults.standard
-
-  /// The language to listen for, or when detecting, the one spoken last.
-  static var model: String? { defaults.string(forKey: "model") }
-  static var lang: String? { defaults.string(forKey: "lang") }
   static var welcomed: Bool {
-    get { defaults.bool(forKey: "welcomed") }
-    set { defaults.set(newValue, forKey: "welcomed") }
+    get { UserDefaults.standard.bool(forKey: "welcomed") }
+    set { UserDefaults.standard.set(newValue, forKey: "welcomed") }
   }
 
-  private static func folder() throws -> URL {
-    var url = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("models")
-    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+  /// Until 1.0.0 the app kept everything to itself.
+  static func moveIn() {
+    let files = FileManager.default, old = URL.applicationSupportDirectory
+    for (from, to) in [("models", Shelf.models), ("words", Shelf.words)] {
+      let from = old.appendingPathComponent(from)
+      if let to, files.fileExists(atPath: from.path), !files.fileExists(atPath: to.path) { try? files.moveItem(at: from, to: to) }
+    }
+    guard Shelf.choices != .standard, Shelf.choices.object(forKey: "languages") == nil else { return }
+    for key in ["model", "lang", "languages", "auto"] {
+      if let it = UserDefaults.standard.object(forKey: key) { Shelf.choices.set(it, forKey: key) }
+    }
+  }
+
+  /// A folder of the shelf, made if it is missing, that no backup takes.
+  static func folder(_ at: URL?) throws -> URL {
+    guard var at else { throw Problem("Speaknib's folder could not be opened.") }
+    try FileManager.default.createDirectory(at: at, withIntermediateDirectories: true)
     var keep = URLResourceValues()
-    // can be downloaded again
     keep.isExcludedFromBackup = true
-    try url.setResourceValues(keep)
-    return url
+    try at.setResourceValues(keep)
+    return at
   }
 
   static func file(_ name: String) throws -> URL {
     guard name.range(of: "^[a-z-]+\\.tzf$", options: .regularExpression) != nil else { throw Problem("Unknown model: \(name)") }
-    return try folder().appendingPathComponent(name)
-  }
-
-  static func downloaded() -> [String] {
-    ((try? FileManager.default.contentsOfDirectory(atPath: folder().path)) ?? []).filter { $0.hasSuffix(".tzf") }
-  }
-
-  /// Every language the person speaks, as "model|language", downloaded or not.
-  static var languages: [String] {
-    get { defaults.stringArray(forKey: "languages") ?? model.flatMap { model in lang.map { ["\(model)|\($0)"] } } ?? [] }
-    set { defaults.set(newValue, forKey: "languages") }
-  }
-
-  /// The languages that the keyboard can switch between.
-  static func ready() -> [String] {
-    let files = downloaded()
-    return languages.filter { it in files.contains { it.hasPrefix("\($0)|") } }
-  }
-
-  /// Listen for whichever of the person's languages is spoken.
-  static var auto: Bool { defaults.object(forKey: "auto") as? Bool ?? true && ready().count > 1 }
-
-  static func detect() { defaults.set(true, forKey: "auto") }
-
-  /// Detecting found this one.
-  static func spoke(_ lang: String) {
-    guard let it = ready().map({ $0.split(separator: "|").map(String.init) }).first(where: { $0.last == lang }) else { return }
-    defaults.set(it[0], forKey: "model")
-    defaults.set(lang, forKey: "lang")
-  }
-
-  /// What to listen for, for the engine: the one spoken last first.
-  static func among() -> [[String: String]] {
-    let now = "\(model ?? "")|\(lang ?? "")"
-    let all = ready()
-    let listen = auto ? all.filter { $0 == now } + all.filter { $0 != now } : all.filter { $0 == now }
-    return listen.compactMap { it in
-      let parts = it.split(separator: "|").map(String.init)
-      return (try? file(parts[0]).path).map { ["path": $0, "lang": parts[1]] }
-    }
-  }
-
-  static func next() {
-    let all = ready()
-    guard !all.isEmpty else { return }
-    // after the last one comes detecting
-    let at = auto ? 0 : (all.firstIndex(of: "\(model ?? "")|\(lang ?? "")") ?? -1) + 1
-    if at == all.count { return detect() }
-    let to = all[at].split(separator: "|").map(String.init)
-    choose(to[0], to[1])
-  }
-
-  static func choose(_ model: String, _ lang: String) {
-    if !languages.contains("\(model)|\(lang)") { languages.append("\(model)|\(lang)") }
-    defaults.set(model, forKey: "model")
-    defaults.set(lang, forKey: "lang")
-    defaults.set(false, forKey: "auto")
+    return try folder(Shelf.models).appendingPathComponent(name)
   }
 
   static func download(_ name: String, from url: URL, size: Int, sha256: String, progress: @escaping (Double) -> Void) async throws {

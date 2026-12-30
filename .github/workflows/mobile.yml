@@ -27,19 +27,18 @@ jobs:
       matrix:
         # The one for devices has no signature: sign it before installing or uploading.
         include:
-          - { os: macos-latest, sdk: iphoneos, platform: iOS, options: CODE_SIGNING_ALLOWED=NO }
           - { os: macos-26, sdk: iphoneos, platform: iOS, options: CODE_SIGNING_ALLOWED=NO }
-          - { os: macos-26-intel, sdk: iphoneos, platform: iOS, options: CODE_SIGNING_ALLOWED=NO }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: swatinem/rust-cache@v2
         with: { workspaces: mobile/engine }
-      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim wasm32-unknown-unknown
       - run: sw_vers; xcodebuild -version; uname -m
       - run: npm ci
       - run: ./scripts/engine-ios.sh
+      - run: ./scripts/engine-web.sh
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
         working-directory: mobile/ios

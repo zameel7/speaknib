@@ -70,7 +70,7 @@ function Main({ setup: p, settings, choose }: { setup: Setup; settings: () => vo
       </View>
       <Downloads setup={p} />
       {!p.allowed ? (
-        <Notice title="The microphone is off" text={IOS ? "Speaknib uses it only while you have listening turned on." : "Speaknib uses it only while you hold the voice button, or between two taps on it."} action={IOS ? "Continue" : "Allow it"} onPress={p.allow} />
+        <Notice title="The microphone is off" text={`Speaknib uses it only while you hold the ${IOS ? "yellow" : "voice"} button, or between two taps on it.`} action={IOS ? "Continue" : "Allow it"} onPress={p.allow} />
       ) : !p.button ? (
         <ButtonOff />
       ) : p.resting ? (
@@ -80,15 +80,10 @@ function Main({ setup: p, settings, choose }: { setup: Setup; settings: () => vo
       ) : (
         <View style={[h.hero, { backgroundColor: c.hero }]}>
           <Wave bars={21} tones={c.tones} style={h.wave} />
-          <Body bold color={c.onHero}>{!IOS ? "Ready, even offline" : p.listening ? "Listening is on" : "Start before you dictate"}</Body>
+          <Body bold color={c.onHero}>Ready, even offline</Body>
           <Body color={c.onHero}>
-            {!IOS
-              ? "Open any app and tap a text box. Then hold the yellow button while you talk, or tap it to start and stop."
-              : p.listening
-                ? "Go to any app, hold the globe key and choose Speaknib, then hold its yellow button while you talk. Listening ends 10 minutes after the last time you dictate."
-                : "iPhone and iPad give keyboards no microphone, so this app listens for the Speaknib keyboard. Until you use its yellow button, what it hears is thrown away at once."}
+            {`Open any app and tap a text box. ${IOS ? "Hold the globe key and choose Speaknib. " : ""}Then hold the yellow button while you talk, or tap it to start and stop.`}
           </Body>
-          {IOS && <View style={h.start}><BigKey label={p.listening ? "Stop listening" : "Start listening"} onPress={() => p.setListening(!p.listening)} /></View>}
         </View>
       )}
       {mine.length > 1 && (
@@ -123,7 +118,7 @@ function Notice(p: { title: string; text: string; action: string; onPress: () =>
 
 function ButtonOff() {
   const c = useColors();
-  if (IOS) return <Notice title="The keyboard is off" text="In the settings that open, tap Keyboards and turn on Speaknib. It doesn't need Full Access." action="Open settings" onPress={() => Speaknib.openButtonSettings()} />;
+  if (IOS) return <Notice title="The keyboard is off" text="In the settings that open, tap Keyboards, then turn on Speaknib and Allow Full Access. iOS lets a keyboard hear you only with that." action="Open settings" onPress={() => Speaknib.openButtonSettings()} />;
   return (
     <>
       <Notice

@@ -4,6 +4,8 @@
 <dict>
   <key>CFBundleDisplayName</key>
   <string>Speaknib</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Speaknib hears you while you dictate, and turns it into text on this device.</string>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionAttributes</key>
@@ -15,7 +17,7 @@
       <key>PrimaryLanguage</key>
       <string>en-US</string>
       <key>RequestsOpenAccess</key>
-      <false/>
+      <true/>
     </dict>
     <key>NSExtensionPointIdentifier</key>
     <string>com.apple.keyboard-service</string>

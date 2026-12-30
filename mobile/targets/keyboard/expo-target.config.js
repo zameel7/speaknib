@@ -5,6 +5,6 @@ module.exports = {
   displayName: "Speaknib",
   bundleIdentifier: ".keyboard",
   deploymentTarget: "16.4",
-  frameworks: ["UIKit"],
+  frameworks: ["UIKit", "WebKit"],
   entitlements: { "com.apple.security.application-groups": ["group.com.speaknib.www"] },
 };

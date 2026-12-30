@@ -35,9 +35,10 @@ private let logo: UIImage = {
 /// Written without spaces between words.
 private let unspaced: Set = ["zh", "ja", "yue", "th", "lo", "my", "km"]
 
-/// A plain keyboard with a microphone on top. It has no access to the network or the microphone: the app listens (see Link.swift).
+/// A plain keyboard with a microphone on top. Hearing.swift listens and recognizes; without Full Access only the keys work.
 final class KeyboardViewController: UIInputViewController {
   private enum Page { case letters, numbers, symbols }
+  private enum Phase { case off, ready, listening, finishing }
 
   private let status = UILabel()
   private let mic = UIButton(type: .system)
@@ -53,18 +54,12 @@ final class KeyboardViewController: UIInputViewController {
   private var lengths: [(constraint: NSLayoutConstraint, iPhone: CGFloat, iPad: CGFloat)] = []
   private var large = false
 
-  private var watching: AnyObject?
-  private var phase = Shared.Phase.off
-  /// The dictation whose words were typed last. Kept on disk: iOS restarts keyboards at will.
-  private var typed: Int {
-    get { UserDefaults.standard.integer(forKey: "typed") }
-    set { UserDefaults.standard.set(newValue, forKey: "typed") }
-  }
-  /// When the microphone was tapped here. Words from a dictation nobody asked for here are not typed.
-  private var asked: Date? {
-    get { UserDefaults.standard.object(forKey: "asked") as? Date }
-    set { UserDefaults.standard.set(newValue, forKey: "asked") }
-  }
+  private lazy var hearing = Hearing(own: { name in
+    let dot = name.split(separator: ".").map(String.init)
+    return dot.count == 2 ? Bundle.main.url(forResource: dot[0], withExtension: dot[1]) : nil
+  }, models: { Shelf.models })
+  /// The microphone key is held down.
+  private var holding = false
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -77,15 +72,17 @@ final class KeyboardViewController: UIInputViewController {
     cancel.setImage(UIImage(systemName: "xmark"), for: .normal)
     cancel.tintColor = shade(0.09, 0.95)
     cancel.accessibilityLabel = "Cancel dictation"
-    cancel.addAction(UIAction { _ in Signal.cancel.send() }, for: .touchUpInside)
+    cancel.addAction(UIAction { [weak self] _ in self?.hearing.cancel() }, for: .touchUpInside)
     language.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
     language.tintColor = shade(0.09, 0.95)
     language.backgroundColor = shade(1, 0.42)
     language.layer.cornerRadius = 21
     language.isHidden = true
-    language.addAction(UIAction { _ in
+    language.addAction(UIAction { [weak self] _ in
       UIImpactFeedbackGenerator(style: .light).impactOccurred()
-      Signal.language.send()
+      Shelf.next()
+      self?.hearing.prepare()
+      self?.look()
     }, for: .touchUpInside)
     mic.layer.cornerRadius = 21
     mic.addAction(UIAction { [weak self] _ in self?.dictate() }, for: .touchUpInside)
@@ -122,13 +119,40 @@ final class KeyboardViewController: UIInputViewController {
     top.isLayoutMarginsRelativeArrangement = true
     top.layoutMargins = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 4)
     build()
-    watching = Signal.changed.observe { [weak self] in self?.look() }
+    hearing.languages = {
+      let among = Shelf.among()
+      let json = try? JSONSerialization.data(withJSONObject: among.map { ["path": $0.file, "lang": $0.lang] })
+      return (json.map { String(decoding: $0, as: UTF8.self) } ?? "[]", among.reduce(into: []) { if !$0.contains($1.file) { $0.append($1.file) } })
+    }
+    hearing.remembered = {
+      let all = ["words", "names", "settings"].compactMap { name in Shelf.remembered(name).map { "\"\(name)\":" + String(decoding: $0, as: UTF8.self) } }
+      return "{" + all.joined(separator: ",") + "}"
+    }
+    hearing.onChange = { [weak self] in self?.look() }
+    hearing.onSaid = { [weak self] in self?.type($0) }
+    hearing.page.alpha = 0.01
+    hearing.page.isUserInteractionEnabled = false
+    hearing.page.accessibilityElementsHidden = true
   }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     build()
     look()
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    guard hasFullAccess else { return }
+    if hearing.page.superview == nil { view.insertSubview(hearing.page, at: 0) }
+    // ready before the first tap; own words may have changed in the app
+    hearing.open()
+    look()
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    hearing.cancel()
   }
 
   /// An iPad's keyboard can also float, as narrow as an iPhone's.
@@ -153,56 +177,65 @@ final class KeyboardViewController: UIInputViewController {
 
   private func dictate() {
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    let before = phase
-    if before != .listening { asked = Date() }
-    Signal.toggle.send()
-    // no answer: the app is not running, whatever the shared state says
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-      guard let self, self.phase == before else { return }
-      let shared = Shared.read()
-      if shared.phase == before, before == .ready || before == .off { self.show(.off, "Open Speaknib, tap Start listening, then come back here.") }
-    }
+    guard hasFullAccess else { return look() }
+    if hearing.state == .listening || hearing.state == .starting { hearing.finish() } else { hearing.start() }
   }
 
   /// Held while talking: it ends when the finger lets go. A tap goes on until the next one.
   @objc private func held(_ hold: UILongPressGestureRecognizer) {
     switch hold.state {
-    case .began: if phase != .listening { dictate() }
-    case .ended, .cancelled: if Shared.read().phase == .listening { dictate() }
+    case .began:
+      guard hearing.state == .ready || hearing.state == .closed else { return }
+      holding = true
+      dictate()
+    case .ended, .cancelled, .failed:
+      guard holding else { return }
+      holding = false
+      if hearing.state == .listening || hearing.state == .starting { dictate() }
     default: break
     }
   }
 
-  /// Reads what the app is doing, and types finished words.
   private func look() {
-    let shared = Shared.read()
-    if shared.number != typed, !shared.result.isEmpty {
-      typed = shared.number
-      if let asked, shared.finished > asked, Date().timeIntervalSince(shared.finished) < 15 { type(shared) }
-      asked = nil
-    }
-    language.isHidden = shared.speaking.isEmpty || shared.phase != .ready
-    let auto = shared.speaking == "auto"
-    language.setTitle(auto ? "Auto" : shared.speaking.uppercased(), for: .normal)
-    language.accessibilityLabel = auto ? "Hears which of your languages you speak. Tap to choose one" : "Speaking \(Locale.current.localizedString(forIdentifier: shared.speaking) ?? shared.speaking). Tap for your next language"
-    switch shared.phase {
-    case .off: show(.off, "To dictate, tap Start listening in Speaknib.")
-    case .ready: show(.ready, shared.problem.isEmpty ? "Hold to talk, or tap" : shared.problem)
-    case .listening: show(.listening, shared.text.isEmpty ? "Listening…" : shared.text)
+    let ready = Shelf.ready()
+    let auto = Shelf.auto, lang = Shelf.lang ?? ""
+    language.isHidden = ready.count < 2 || hearing.state != .ready || !hasFullAccess
+    language.setTitle(auto ? "Auto" : lang.uppercased(), for: .normal)
+    language.accessibilityLabel = auto ? "Hears which of your languages you speak. Tap to choose one" : "Speaking \(Locale.current.localizedString(forIdentifier: lang) ?? lang). Tap for your next language"
+    guard hasFullAccess else { return show(.off, "To dictate, turn on Full Access for Speaknib in Settings.") }
+    guard !ready.isEmpty else { return show(.off, "Open Speaknib to download your language.") }
+    switch hearing.state {
+    case .closed: show(.ready, hearing.problem.isEmpty ? "Hold to talk, or tap" : hearing.problem)
+    case .opening: show(.finishing, "Getting ready…")
+    case .ready: show(.ready, hearing.problem.isEmpty ? "Hold to talk, or tap" : hearing.problem)
+    case .starting: show(.listening, "Starting…")
+    case .listening: show(.listening, hearing.text.isEmpty ? "Listening…" : hearing.text)
     case .finishing: show(.finishing, "Finishing…")
     }
   }
 
-  private func type(_ shared: Shared) {
+  private func type(_ said: Hearing.Said) {
     let before = textDocumentProxy.documentContextBeforeInput?.last
-    let spaced = !unspaced.contains(String(shared.lang.prefix { $0 != "-" }))
+    let spaced = !unspaced.contains(String(said.lang.prefix { $0 != "-" }))
     let gap = spaced && before != nil && !before!.isWhitespace ? " " : ""
-    textDocumentProxy.insertText(gap + shared.result)
-    UIAccessibility.post(notification: .announcement, argument: shared.result)
+    textDocumentProxy.insertText(gap + said.text)
+    UIAccessibility.post(notification: .announcement, argument: said.text)
+    if Shelf.auto { Shelf.spoke(said.lang) }
+    remember(said)
   }
 
-  private func show(_ phase: Shared.Phase, _ text: String) {
-    self.phase = phase
+  /// Leaves it for the app to count, if the person turned that on. The app shows it the next time it opens.
+  private func remember(_ said: Hearing.Said) {
+    let settings = Shelf.remembered("settings").flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    guard settings?["keep"] as? Bool == true, let folder = Shelf.said else { return }
+    let now = Date(), at = UInt64(now.timeIntervalSince1970 * 1000)
+    let day = Int(floor((now.timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT(for: now))) / 86400))
+    let it: [String: Any] = ["text": said.text, "seconds": said.seconds, "at": at, "day": day]
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try? JSONSerialization.data(withJSONObject: it).write(to: folder.appendingPathComponent("\(at).json"), options: .atomic)
+  }
+
+  private func show(_ phase: Phase, _ text: String) {
     let on = phase == .listening
     status.text = text
     cancel.isHidden = !on
