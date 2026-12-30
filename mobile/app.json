@@ -94,6 +94,12 @@
           "group.com.speaknib.www"
         ]
       }
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "dc63a1db-e121-4ac5-b3fe-7a08e5f54103"
+      }
+    },
+    "owner": "zameel7"
   }
 }
