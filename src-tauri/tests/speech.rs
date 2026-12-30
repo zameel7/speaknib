@@ -183,3 +183,42 @@ fn keeps_up_with_long_talk() {
     println!("{} words, at most {behind:.1} s behind", words.len());
     assert!(behind < 3.0 && words.len() >= least.parse().unwrap());
 }
+
+/// TINYASR_NAMES: a folder with own.wav (16 kHz mono) that says "Please send this message to Zameel. Then post it to my
+/// home address."
+#[test]
+fn puts_in_own_words() {
+    use speaknib_words::memory::Memory;
+    use tinyasr_desktop::own::Own;
+    let (Some(models), Some(clips)) = (std::env::var_os("TINYASR_MODEL_DIR"), std::env::var_os("TINYASR_NAMES")) else { return };
+    let store = Store::new(models.into());
+    let raw = std::fs::read(PathBuf::from(clips).join("own.wav")).unwrap();
+    let at = raw.windows(4).position(|w| w == b"data").unwrap() + 8;
+    let pcm: Vec<f32> = raw[at..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
+
+    let hear = |memory: &Memory| {
+        let (tx, rx) = channel();
+        pcm.chunks(512).for_each(|c| tx.send(c.to_vec()).unwrap());
+        drop(tx);
+        let model = (store.live("en-ru-uk.tzf").unwrap(), "en".to_string());
+        let pick = |_: &[f32], _| Ok(Some(Choice { models: model.0.clone(), lang: model.1.clone() }));
+        let mut own = Own::new(memory);
+        let mut said = Vec::new();
+        live::feed(&rx, 16_000, pick, &AtomicBool::new(false), |u| match u {
+            live::Update::Heard(pcm) => own.heard(pcm),
+            live::Update::Commit(w) => said.push(own.sentence(&w, Some(&model))),
+            _ => {}
+        })
+        .unwrap();
+        own.finish(&said.join(" "))
+    };
+    let dir = std::env::temp_dir().join(format!("speaknib-own-words-{}", std::process::id()));
+    let memory = Memory::new(&dir);
+    let without = hear(&memory);
+    memory.write("words", r#"[{"write":"Zameel","heard":""},{"write":"12 Rose Street","heard":"my home address","snippet":true}]"#).unwrap();
+    let with = hear(&memory);
+    std::fs::remove_dir_all(dir).unwrap();
+    println!("{without}\n{with}");
+    assert!(!without.contains("Zameel") && !without.contains("12 Rose Street"), "{without}");
+    assert!(with.contains("Zameel") && with.contains("12 Rose Street"), "{with}");
+}

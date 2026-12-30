@@ -1,79 +1,100 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { api, type Entry, type Style } from "./api";
+import { open } from "@tauri-apps/plugin-dialog";
+import { useEffect, useState } from "react";
+import { Button, Dialog, Empty, Field, Group, Item, Link, List, Row, Stack, Text } from "../design/web";
+import { Page } from "./App";
+import { api, type Entry } from "./api";
+import { ride, walk } from "./art";
 
-const STYLES: { id: Style; name: string; hint: string; sample: string }[] = [
-  { id: "formal", name: "Formal", hint: "Capitals and punctuation", sample: "Hey, are you free tomorrow? Let's do 12." },
-  { id: "casual", name: "Casual", hint: "No full stop at the end", sample: "Hey, are you free tomorrow? Let's do 12" },
-  { id: "low", name: "Very casual", hint: "No capitals either", sample: "hey, are you free tomorrow? let's do 12" },
-];
-
-/** How dictation spells and writes: the dictionary, the snippets and the style. */
-export function Words({ onError }: { onError: (e: string) => void }) {
+/** The dictionary, or the snippets. */
+export function Words({ snippets, platform, onError }: { snippets: boolean; platform: string; onError: (e: string) => void }) {
   const [all, setAll] = useState<Entry[]>();
-  const [style, setStyle] = useState<Style>();
-  useEffect(() => {
-    api.words().then(setAll, (e) => onError(String(e)));
-    api.style().then(setStyle, (e) => onError(String(e)));
-  }, [onError]);
-  if (!all || !style) return null;
-  const save = (to: Entry[]) => api.setWords(to).then(() => setAll(to), (e) => onError(String(e)));
+  const [editing, setEditing] = useState<Entry | "new">();
+  const fail = (e: unknown) => onError(String(e));
+  useEffect(() => void api.words().then(setAll, (e) => onError(String(e))), [onError]);
+  if (!all) return null;
+  const mine = all.filter((e) => e.snippet === snippets);
+  const add = () => setEditing("new");
+  const keep = (e?: Entry) => {
+    const rest = all.filter((o) => o !== editing && !(e && o.snippet === snippets && o.write === e.write && o.heard === e.heard));
+    const next = e ? [e, ...rest] : rest;
+    api.setWords(next).then(() => setAll(next), fail);
+    setEditing(undefined);
+  };
   return (
-    <section>
-      <h1>Your words</h1>
-      <List title="Dictionary" about="Names and words that Speaknib should spell your way. Say something that sounds like one of them, and it is written like this." all={all} snippets={false} save={save} />
-      <List title="Snippets" about="Say a few words, and Speaknib types something longer." all={all} snippets save={save} />
-      <fieldset className="modes">
-        <legend><h2>Style</h2></legend>
-        {STYLES.map((s) => (
-          <label key={s.id}>
-            <input type="radio" name="style" checked={style === s.id} onChange={() => api.setStyle(s.id).then(() => setStyle(s.id), (e) => onError(String(e)))} />
-            <span><b>{s.name}</b><small>{s.hint}</small><small className="sample">{s.sample}</small></span>
-          </label>
-        ))}
-      </fieldset>
-      <p className="hint">These are used when you dictate, and kept on this computer only. Recordings and files stay word for word.</p>
-    </section>
+    <Page>
+      <Stack across between>
+        <Stack gap="xs">
+          <Text size="title">{snippets ? "Snippets" : "Dictionary"}</Text>
+          <Text color="soft">{snippets ? "Say a few words, and Speaknib types something longer." : "Names and words that Speaknib should spell your way when you dictate."}</Text>
+        </Stack>
+        {mine.length > 0 && <Button label={snippets ? "New snippet" : "New word"} kind="main" icon="plus" onPress={add} />}
+      </Stack>
+      {mine.length > 0 ? (
+        <List>
+          {mine.map((e) => <Item key={`${e.write}\n${e.heard}`} title={snippets ? `“${e.heard}”` : e.write} about={snippets ? e.write : e.heard && `instead of ${e.heard}`} hint="Change or delete" onPress={() => setEditing(e)} />)}
+        </List>
+      ) : (
+        <Empty
+          picture={snippets ? ride : walk}
+          title={snippets ? "No snippets yet" : "No words yet"}
+          about={snippets ? "Say “my address” and get your whole address, or “sign off” for the end of your mails." : "Add names of people, places and products. When you say something that sounds like one, Speaknib writes it your way."}
+        >
+          <Button label={snippets ? "New snippet" : "New word"} kind="main" icon="plus" onPress={add} />
+        </Empty>
+      )}
+      {!snippets && <Contacts mac={platform === "macos"} onError={onError} />}
+      {editing && <Editor old={editing === "new" ? undefined : editing} snippets={snippets} save={keep} close={() => setEditing(undefined)} />}
+    </Page>
   );
 }
 
-function List({ title, about, all, snippets, save }: { title: string; about: string; all: Entry[]; snippets: boolean; save: (all: Entry[]) => void }) {
-  const [write, setWrite] = useState("");
-  const [heard, setHeard] = useState("");
-  const mine = all.filter((e) => e.snippet === snippets);
-  const add = (e: FormEvent) => {
-    e.preventDefault();
-    const it = { write: write.trim(), heard: heard.trim(), snippet: snippets };
-    if (!it.write || (snippets && !it.heard)) return;
-    save([it, ...all.filter((o) => !(o.snippet === snippets && o.write === it.write && o.heard === it.heard))]);
-    setWrite("");
-    setHeard("");
+function Contacts({ mac, onError }: { mac: boolean; onError: (e: string) => void }) {
+  const [count, setCount] = useState(0);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => void api.contactCount().then(setCount, () => {}), []);
+  const go = (p: Promise<number>) => {
+    onError("");
+    setBusy(true);
+    p.then(setCount, (e) => onError(String(e))).finally(() => setBusy(false));
   };
-  const says = <input value={heard} onChange={(e) => setHeard(e.target.value)} placeholder={snippets ? "When I say" : "Instead of (optional)"} aria-label={snippets ? "When I say" : "Instead of"} />;
-  const writes = snippets
-    ? <textarea rows={1} value={write} onChange={(e) => setWrite(e.target.value)} placeholder="Type this" aria-label="Type this" />
-    : <input value={write} onChange={(e) => setWrite(e.target.value)} placeholder="Write it like this" aria-label="Write it like this" />;
+  const file = async () => {
+    const path = await open({ filters: [{ name: "Contacts", extensions: ["vcf"] }] });
+    if (path) go(api.importContacts(path));
+  };
+  const about = count ? `${count} ${count === 1 ? "name" : "names"}, kept on this computer.` : "Speaknib reads the names, and nothing else, so that it can spell them right. They stay on this computer.";
   return (
-    <div className="words">
-      <h2>{title}</h2>
-      <p className="hint">{about}</p>
-      <form onSubmit={add}>
-        {snippets ? <>{says}{writes}</> : <>{writes}{says}</>}
-        <button disabled={!write.trim() || (snippets && !heard.trim())}>Add</button>
-      </form>
-      {mine.length > 0 && (
-        <ul className="models panel">
-          {mine.map((e) => (
-            <li key={`${e.heard}|${e.write}`}>
-              <div>
-                {snippets && <small>{`\u201c${e.heard}\u201d`}</small>}
-                <b>{e.write}</b>
-                {!snippets && e.heard && <small>instead of {e.heard}</small>}
-              </div>
-              <button className="link" aria-label={`Remove ${e.write}`} onClick={() => save(all.filter((o) => o !== e))}>Remove</button>
-            </li>
-          ))}
-        </ul>
+    <Group>
+      <Row title="Names from your contacts" about={about} icon="people">
+        {count > 0 && <Link label="Forget them" onPress={() => api.forgetContacts().then(() => setCount(0), (e) => onError(String(e)))} />}
+        <Button label="Choose a file" hint="Choose a contacts file (.vcf)" disabled={busy} onPress={file} />
+        {mac && <Button label={busy ? "Reading" : count ? "Read again" : "Use contacts"} disabled={busy} onPress={() => go(api.readContacts())} />}
+      </Row>
+    </Group>
+  );
+}
+
+function Editor({ old, snippets, save, close }: { old?: Entry; snippets: boolean; save: (e?: Entry) => void; close: () => void }) {
+  const [write, setWrite] = useState(old?.write ?? "");
+  const [heard, setHeard] = useState(old?.heard ?? "");
+  const ready = !!write.trim() && (!snippets || !!heard.trim());
+  const done = () => ready && save({ write: write.trim(), heard: heard.trim(), snippet: snippets });
+  return (
+    <Dialog title={old ? (snippets ? "Change snippet" : "Change word") : snippets ? "New snippet" : "New word"} onClose={close}>
+      {snippets ? (
+        <>
+          <Field label="When I say" placeholder="my address" value={heard} onChange={setHeard} onSubmit={done} focus />
+          <Field label="Type this" placeholder="12 Rose Street, Kochi" rows={4} value={write} onChange={setWrite} />
+        </>
+      ) : (
+        <>
+          <Field label="Write it like this" placeholder="Speaknib" value={write} onChange={setWrite} onSubmit={done} focus />
+          <Field label="Instead of (optional)" placeholder="speak nib" value={heard} onChange={setHeard} onSubmit={done} />
+        </>
       )}
-    </div>
+      <Stack across between>
+        {old ? <Link label="Delete" icon="bin" onPress={() => save()} /> : <span />}
+        <Stack across gap="s"><Button label="Cancel" onPress={close} /><Button label="Save" kind="main" disabled={!ready} onPress={done} /></Stack>
+      </Stack>
+    </Dialog>
   );
 }

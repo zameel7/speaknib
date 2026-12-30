@@ -2,21 +2,20 @@
 //!
 //! Hold it to talk until release, or tap it to start and tap again to stop. Escape throws the words away.
 
+use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use speaknib_words::hearing;
-use speaknib_words::memory::Place;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::App;
-use crate::audio::{RATE, Source};
+use crate::audio::Source;
 use crate::inject::{self, Typist};
-use crate::language::Language;
-use crate::live::{self, Update, Word, text};
+use crate::live::{self, Update, text};
+use crate::own::Own;
 
 /// A press shorter than this is a tap.
 const TAP: Duration = Duration::from_millis(400);
@@ -121,6 +120,11 @@ pub fn announce(app: &AppHandle, language: &str) {
     });
 }
 
+/// Whether the user is in Speaknib's own window.
+fn inside(app: &AppHandle) -> bool {
+    app.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false))
+}
+
 fn hide(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("hud") {
         let _ = w.hide();
@@ -157,14 +161,27 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     let languages = state.languages();
     hud(app, Hud::Language { value: if languages.len() > 1 { "auto".into() } else { languages[0].lang.clone() } });
 
-    let mut out = Output { typist: None, waiting: String::new(), all: String::new(), stop: String::new(), failed: None };
+    // the ones that hear this dictation, once the language is known
+    let models = RefCell::new(None);
+    let mut pick = state.pick(&languages);
+    let pick = |audio: &[f32], last: bool| {
+        let choice = pick(audio, last)?;
+        if let Some(c) = &choice {
+            *models.borrow_mut() = Some((c.models.clone(), c.lang.clone()));
+        }
+        Ok(choice)
+    };
+    let mut out = Output { app, own: Own::new(&state.memory), typist: None, waiting: String::new(), all: String::new(), stop: String::new(), failed: None, missed: false };
     if inject::allowed() {
         match Typist::new() {
             Ok(t) => out.typist = Some(t),
             Err(e) => out.failed = Some(e),
         }
     } else {
-        let _ = app.run_on_main_thread(inject::ask);
+        // its own window needs no permission
+        if !inside(app) {
+            let _ = app.run_on_main_thread(inject::ask);
+        }
         out.failed = Some("allow Speaknib in Privacy & Security > Accessibility to type".into());
     }
 
@@ -176,25 +193,19 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
         }
     });
 
-    let mut again = Again { app, languages: &languages, names: state.memory.names(), lang: languages[0].lang.clone(), audio: Vec::new(), from: 0 };
     let turn = state.dictation.typing.lock().unwrap();
-    let result = live::run(Source::Mic, state.pick(&languages), stop, |u| match u {
-        Update::Heard(pcm) => again.audio.extend_from_slice(pcm),
-        Update::Language(l) => {
-            again.lang = l.into();
-            hud(app, Hud::Language { value: l.into() });
-        }
+    let result = live::run(Source::Mic, pick, stop, |u| match u {
+        Update::Heard(pcm) => out.own.heard(pcm),
+        Update::Language(l) => hud(app, Hud::Language { value: l.into() }),
         Update::Level(value) => hud(app, Hud::Level { value }),
         _ if cancel.load(Ordering::Relaxed) => {}
-        Update::Partial(w) => hud(app, Hud::Text { value: recent(&out.all, &text(&w)) }),
+        Update::Partial(w) => hud(app, Hud::Text { value: recent(&out.shown(), &text(&w)) }),
         Update::Commit(w) => {
-            let said = again.hear(&w);
-            let place = Place::default();
-            let stop = state.memory.style(&place).stop(&said).to_string();
-            out.add(&state.memory.finish(&said, &place), stop);
-            hud(app, Hud::Text { value: recent(&out.all, "") });
+            let sentence = out.own.sentence(&w, models.borrow().as_ref());
+            out.add(&sentence);
+            hud(app, Hud::Text { value: recent(&out.shown(), "") });
             // typing while the hotkey is down would mix its modifiers in
-            if !held.load(Ordering::Relaxed) {
+            if !held.load(Ordering::Relaxed) && !out.own.open(&out.waiting) {
                 out.flush();
             }
         }
@@ -221,11 +232,11 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     let note = match (result, out.failed) {
         _ if cancelled => None,
         (Err(e), _) => Some(e),
-        (_, Some(why)) if !out.all.is_empty() => Some(match inject::copy(&out.all) {
+        (_, Some(why)) if out.missed => Some(match inject::copy(&out.all) {
             Ok(()) => format!("Copied. To type instead, {why}"),
             Err(e) => e,
         }),
-        (_, Some(why)) => Some(format!("Can't type: {why}")),
+        (_, Some(why)) if !typed && !inside(app) => Some(format!("Can't type: {why}")),
         _ => None,
     };
     if let Some(value) = note {
@@ -244,76 +255,72 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     }
 }
 
-/// The sound of the last sentences, to look for the person's names in once more.
-struct Again<'a> {
+struct Output<'a> {
     app: &'a AppHandle,
-    languages: &'a [Language],
-    names: speaknib_words::Names,
-    lang: String,
-    audio: Vec<f32>,
-    /// Where `audio` starts in the dictation, in samples.
-    from: usize,
-}
-
-impl Again<'_> {
-    /// The words as text, with names spelled the person's way.
-    fn hear(&mut self, words: &[Word]) -> String {
-        let said = text(words);
-        let (Some(first), Some(last)) = (words.first(), words.last()) else { return said };
-        let at = |s: f32| ((s.max(0.0) * RATE as f32) as usize).saturating_sub(self.from).min(self.audio.len());
-        let (start, end) = (at(first.start - 0.4), at(last.end + 0.4));
-        let model = self.languages.iter().find(|l| l.lang == self.lang).and_then(|l| self.app.state::<App>().store.live(&l.model).ok());
-        let better = match model {
-            Some(m) => hearing::with_names(&said, &self.audio[start..end], &m, &self.lang, &self.names),
-            None => said,
-        };
-        // the next words come after these
-        let done = at(last.end - 0.4);
-        self.audio.drain(..done);
-        self.from += done;
-        better
-    }
-}
-
-struct Output {
+    own: Own<'a>,
     typist: Option<Typist>,
+    /// As it was heard, to type next.
     waiting: String,
+    /// As it was typed.
     all: String,
-    /// The full stop that the style left out. It is written only when another sentence follows.
+    /// The full stop that the style left out at the end of it.
     stop: String,
     failed: Option<String>,
+    /// Some of it could not be typed.
+    missed: bool,
 }
 
-impl Output {
-    fn add(&mut self, t: &str, stop: String) {
+impl Output<'_> {
+    fn add(&mut self, t: &str) {
         if t.is_empty() {
             return;
         }
-        let before = std::mem::take(&mut self.stop);
-        self.waiting += &before;
-        self.all += &before;
-        // a snippet may have its own end
-        if t.ends_with(char::is_alphanumeric) {
-            self.stop = stop;
-        }
         // sentences come one by one, without the space between them
-        let gap = if self.all.is_empty() || !spaced(&self.all) { "" } else { " " };
-        self.waiting += gap;
+        if !self.waiting.is_empty() && spaced(&self.waiting) {
+            self.waiting += " ";
+        }
         self.waiting += t;
-        self.all += gap;
-        self.all += t;
+    }
+
+    /// What waits, with the user's own words in it, as it goes on after what was typed.
+    fn next(&self) -> String {
+        after(&self.all, &self.stop, self.own.finish(&self.waiting))
+    }
+
+    fn shown(&self) -> String {
+        format!("{}{}", self.all, self.next())
     }
 
     fn flush(&mut self) {
-        let t = std::mem::take(&mut self.waiting);
-        if let Some(k) = &mut self.typist
-            && !t.is_empty()
-            && let Err(e) = k.type_text(&t)
-        {
+        let t = self.next();
+        if !t.is_empty() {
+            // a snippet may have its own end
+            self.stop = if t.ends_with(char::is_alphanumeric) { self.own.stop(&self.waiting).into() } else { String::new() };
+        }
+        self.waiting.clear();
+        self.all += &t;
+        if t.is_empty() || (inside(self.app) && self.app.emit_to("main", "typed", &t).is_ok()) {
+            return;
+        }
+        let Some(k) = &mut self.typist else {
+            self.missed = true;
+            return;
+        };
+        if let Err(e) = k.type_text(&t) {
             self.typist = None;
             self.failed = Some(e);
+            self.missed = true;
         }
     }
+}
+
+/// `next` as it goes on after `done`, whose own full stop was left out.
+fn after(done: &str, stop: &str, next: String) -> String {
+    if next.is_empty() || done.is_empty() {
+        return next;
+    }
+    let gap = if spaced(&format!("{done}{stop}")) { " " } else { "" };
+    format!("{stop}{gap}{next}")
 }
 
 /// The end of what was said: the window has room for about two lines.
@@ -326,7 +333,8 @@ fn recent(done: &str, partial: &str) -> String {
 
 /// Whether text ending like this takes a space before the next sentence (Chinese and Japanese don't).
 fn spaced(s: &str) -> bool {
-    !s.ends_with(['。', '！', '？', '…', '，', '、'])
+    // a snippet may end with a new line
+    !s.ends_with(char::is_whitespace) && !s.ends_with(['。', '！', '？', '…', '，', '、'])
 }
 
 /// Bottom centre of the screen the pointer is on. The window never takes the focus (see tauri.conf.json).
@@ -352,13 +360,10 @@ mod tests {
 
     #[test]
     fn full_stops_come_back_between_sentences() {
-        let mut out = Output { typist: None, waiting: String::new(), all: String::new(), stop: String::new(), failed: None };
-        out.add("See you", ".".into());
-        out.add("bye", ".".into());
-        assert_eq!(out.all, "See you. bye");
-        assert_eq!(out.waiting, out.all);
-        out.add("Thanks!", ".".into());
-        out.add("Zameel", String::new());
-        assert_eq!(out.all, "See you. bye. Thanks! Zameel");
+        assert_eq!(after("", "", "See you".into()), "See you");
+        assert_eq!(after("See you", ".", "bye".into()), ". bye");
+        assert_eq!(after("Thanks!", "", "Zameel".into()), " Zameel");
+        assert_eq!(after("再见", "。", "你好".into()), "。你好");
+        assert_eq!(after("See you", ".", String::new()), "");
     }
 }

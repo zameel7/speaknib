@@ -11,7 +11,7 @@
   </p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/dictate-dark.png" />
-    <img src="docs/dictate-light.png" width="760" alt="Speaknib's Dictate page, showing the Control Shift Space shortcut" />
+    <img src="docs/dictate-light.png" width="760" alt="Speaknib's home page, showing the Control Shift Space shortcut" />
   </picture>
 </div>
 
@@ -42,6 +42,8 @@ Or take the `.dmg` from [Releases](https://github.com/zameel7/speaknib/releases)
 
 You can change the shortcut. macOS asks once for the microphone, and once for Accessibility, which is what lets Speaknib type into other apps.
 
+**Teach it your words.** Add names and terms to the dictionary, and Speaknib spells them your way when you dictate. It can also learn names from your contacts, on a Mac or from a `.vcf` file. Snippets type something longer for a few words: say "my address", and get the whole address. Choose how it writes, too: formal, casual or very casual.
+
 **Record.** Choose the microphone, the computer's sound, or a call. A call records both on separate tracks, so the transcript shows what you said and what the others said. It works with any calling app, because nothing joins the meeting. Tell people when you record them.
 
 **Transcribe a file.** Drop audio or video on the window.
@@ -59,7 +61,7 @@ Copy any transcript, or save it as text, SRT or VTT subtitles.
 
 ## Privacy
 
-Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. The only network requests are a daily look at GitHub for a new version, which you can turn off in the menu, and the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
+Audio is recognized in memory and never saved or sent. Transcripts of recordings and files are kept on your disk until you delete them; dictated text isn't kept. Your dictionary, your snippets and the names from your contacts stay on your disk too; from contacts, only the names are kept. The only network requests are a daily look at GitHub for a new version, which you can turn off in the menu, and the model downloads, from Hugging Face ([speech](https://huggingface.co/TelegramMessenger/TinyASR), [speakers](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM)).
 
 ## Languages
 
@@ -101,7 +103,9 @@ cargo test -- --ignored     # also downloads a model
 | `src-tauri/src/live.rs`, `files.rs` | Recognizing live audio and files |
 | `src-tauri/src/audio.rs` | Capture and resampling |
 | `src-tauri/catalog.json` | The models, pinned to one revision with checksums |
+| `src-tauri/src/own.rs`, `contacts.rs`, `src-tauri/words/` | Dictionary, snippets and names |
 | `src/` | The interface, in React |
+| `design/` | The design system: colours, type and components ([how to use it](design/README.md)) |
 | `site/` | The website: `node site/build.mjs` writes it to `site/dist` |
 
 ## Credits

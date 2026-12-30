@@ -1,5 +1,6 @@
 pub mod audio;
 mod chord;
+mod contacts;
 mod dictation;
 pub mod files;
 mod history;
@@ -7,6 +8,7 @@ mod inject;
 pub mod language;
 pub mod live;
 pub mod models;
+pub mod own;
 mod record;
 pub mod speakers;
 mod updates;
@@ -27,8 +29,9 @@ use audio::Source;
 use language::{Choice, Language};
 use history::{History, Summary, Transcript};
 use models::Store;
-use speaknib_words::memory::Memory;
 use speakers::Listener;
+use speaknib_words::memory::{Memory, Place};
+use speaknib_words::{Entry, Style};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -48,11 +51,32 @@ struct Settings {
     dock: bool,
     /// Ask GitHub once a day for a newer version.
     check_updates: bool,
+    look: Look,
+}
+
+/// Light or dark, whatever the computer is set to.
+#[derive(Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Look {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl Look {
+    fn theme(self) -> Option<tauri::Theme> {
+        match self {
+            Look::System => None,
+            Look::Light => Some(tauri::Theme::Light),
+            Look::Dark => Some(tauri::Theme::Dark),
+        }
+    }
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false, dock: true, check_updates: true }
+        Settings { model: "en-ru-uk.tzf".into(), lang: "en".into(), shortcut: "Ctrl+Shift+Space".into(), language_shortcut: "Ctrl+Shift+KeyL".into(), languages: Vec::new(), auto: false, onboarded: false, dock: true, check_updates: true, look: Look::System }
     }
 }
 
@@ -61,7 +85,7 @@ struct App {
     settings: Mutex<Settings>,
     store: Store,
     history: History,
-    /// The person's own words, snippets and style.
+    /// Own words, snippets and names. What is dictated is not kept in it.
     memory: Memory,
     dictation: dictation::Dictation,
     recorder: record::Recorder,
@@ -504,6 +528,19 @@ fn show_in_dock(app: &AppHandle, on: bool) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn set_look(app: AppHandle, look: Look) -> Result<(), String> {
+    {
+        let state = app.state::<App>();
+        let mut s = state.settings.lock().unwrap();
+        s.look = look;
+        state.save_settings(&s)?;
+    }
+    app.set_theme(look.theme());
+    changed(&app);
+    Ok(())
+}
+
 #[cfg(target_os = "macos")]
 fn policy(dock: bool) -> tauri::ActivationPolicy {
     if dock { tauri::ActivationPolicy::Regular } else { tauri::ActivationPolicy::Accessory }
@@ -646,20 +683,56 @@ fn rename_speaker(state: State<App>, id: String, speaker: usize, name: String) -
     state.history.rename_speaker(&id, speaker, &name)
 }
 
+#[tauri::command(async)]
+fn get_words(state: State<App>) -> Vec<Entry> {
+    own::entries(&state.memory)
+}
+
+#[tauri::command(async)]
+fn set_words(state: State<App>, words: Vec<Entry>) -> Result<(), String> {
+    state.memory.write("words", &serde_json::to_string(&words).map_err(|e| e.to_string())?)
+}
+
+#[tauri::command(async)]
+fn get_style(state: State<App>) -> Style {
+    state.memory.style(&Place::default())
+}
+
+/// Computers don't say which kind of app the words go to, so there is one style.
+#[tauri::command(async)]
+fn set_style(state: State<App>, style: Style) -> Result<(), String> {
+    state.memory.write("settings", &serde_json::json!({ "other": style }).to_string())
+}
+
+#[tauri::command(async)]
+fn contact_count(state: State<App>) -> usize {
+    own::contacts(&state.memory).len()
+}
+
+/// macOS only. Gives how many names there are now.
+#[tauri::command(async)]
+fn read_contacts(state: State<App>) -> Result<usize, String> {
+    contacts::add(&state.memory, contacts::read()?)
+}
+
+/// From a .vcf file. Gives how many names there are now.
+#[tauri::command(async)]
+fn import_contacts(state: State<App>, path: PathBuf) -> Result<usize, String> {
+    let names = contacts::names(&std::fs::read(path).map_err(|e| format!("Couldn't open this file: {e}"))?);
+    if names.is_empty() {
+        return Err("There are no names in this file. Choose a contacts file that ends in .vcf.".into());
+    }
+    contacts::add(&state.memory, names)
+}
+
+#[tauri::command(async)]
+fn forget_contacts(state: State<App>) -> Result<(), String> {
+    state.memory.write("names", "[]")
+}
+
 #[tauri::command]
 fn copy_text(text: String) -> Result<(), String> {
     inject::copy(&text)
-}
-
-/// The person's own words, or how to write them.
-#[tauri::command(async)]
-fn read_memory(state: State<App>, name: String) -> String {
-    state.memory.read(&name)
-}
-
-#[tauri::command(async)]
-fn write_memory(state: State<App>, name: String, json: String) -> Result<(), String> {
-    state.memory.write(&name, &json)
 }
 
 /// Asks where to save, then writes. The page never names a path itself.
@@ -713,6 +786,7 @@ pub fn run() {
             }
             #[cfg(target_os = "macos")]
             app.set_activation_policy(policy(settings.dock));
+            app.handle().set_theme(settings.look.theme());
             // taken by another app: the window says so and offers to change it
             if let Err(e) = register(app.handle(), false, &settings.shortcut) {
                 eprintln!("shortcut: {e}");
@@ -720,7 +794,7 @@ pub fn run() {
             app.manage(App {
                 store: Store::new(dir.join("models")),
                 history: History(dir.join("transcripts")),
-                memory: Memory::new(dir.join("words")),
+                memory: Memory::new(dir.join("memory")),
                 dir,
                 settings: Mutex::new(settings),
                 dictation: Default::default(),
@@ -759,7 +833,8 @@ pub fn run() {
             status, set_language, set_shortcut, ask_typing_permission, download_model, remove_model,
             start_recording, stop_recording, transcribe_file, cancel_file, list_transcripts, get_transcript,
             delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings,
-            detect_language, forget_language, rename_speaker, set_dock, open_update, read_memory, write_memory
+            detect_language, forget_language, rename_speaker, set_dock, set_look, open_update,
+            get_words, set_words, get_style, set_style, contact_count, read_contacts, import_contacts, forget_contacts
         ])
         .build(tauri::generate_context!())
         .expect("could not start")

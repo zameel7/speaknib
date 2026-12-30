@@ -5,4 +5,6 @@
   <string>Speaknib turns your speech into text on this Mac. Audio never leaves it.</string>
   <key>NSAudioCaptureUsageDescription</key>
   <string>Speaknib transcribes the sound of calls and videos when you record system audio. Audio never leaves this Mac.</string>
+  <key>NSContactsUsageDescription</key>
+  <string>Speaknib reads the names of your contacts, and nothing else, to spell them right. They stay on this Mac.</string>
 </dict></plist>

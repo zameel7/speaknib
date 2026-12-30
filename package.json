@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "design": "vite --open /design/",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "build:mac": "APPLE_SIGNING_IDENTITY=\"${APPLE_SIGNING_IDENTITY:-Developer ID Application}\" tauri build --bundles app",

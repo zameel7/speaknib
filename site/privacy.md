@@ -22,7 +22,7 @@ If you record other people, tell them. In many places the law requires it.
 
 ## Your contacts
 
-On a phone or tablet, Speaknib can spell the names of people you know. It does this only if you tap *Use them* in the dictionary and allow it. It then reads the names in your contacts once, and nothing else: no numbers, addresses or photos. The names are saved on your device and never sent anywhere. *Forget them* in the dictionary deletes them.
+Speaknib can spell the names of people you know. It does this only if you choose it in the dictionary and allow it: on a phone, tablet or Mac from your contacts, and on any computer from a contacts file (.vcf) that you pick. It then reads the names in your contacts once, and nothing else: no numbers, addresses or photos. The names are saved on your device and never sent anywhere. You can delete them again in the dictionary.
 
 ## Accessibility access
 

@@ -2504,6 +2504,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-contacts"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b034b578389f89a85c055eacc8d8b368be5f04a6c1b07f672bf3aec21d0ef621"
+dependencies = [
+ "block2",
+ "objc2",
+ "objc2-foundation",
+]
+
+[[package]]
 name = "objc2-core-audio"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4399,9 +4410,13 @@ name = "tinyasr-desktop"
 version = "0.4.0"
 dependencies = [
  "arboard",
+ "block2",
  "cpal",
  "enigo",
  "flate2",
+ "objc2",
+ "objc2-contacts",
+ "objc2-foundation",
  "rustfft",
  "serde",
  "serde_json",

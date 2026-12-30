@@ -5,8 +5,9 @@ export type Word = { text: string; start: number; end: number; join: boolean; sp
 export type Source = "mic" | "system";
 export type Model = { file: string; name: string; langs: string[]; size: number; ready: boolean };
 export type Language = { model: string; lang: string };
+export type Look = "system" | "light" | "dark";
 export type Status = {
-  settings: Language & { shortcut: string; language_shortcut: string; languages: Language[]; auto: boolean; onboarded: boolean; dock: boolean };
+  settings: Language & { shortcut: string; language_shortcut: string; languages: Language[]; auto: boolean; onboarded: boolean; dock: boolean; look: Look };
   /** "macos", "windows" or "linux" */
   platform: string;
   can_type: boolean;
@@ -20,6 +21,8 @@ export type Status = {
   newer: string | null;
 };
 export type Transcript = { id: string; title: string; created: number; lang: string; words: Word[]; system: Word[]; speakers: string[] };
+/** What to type. `heard` is what gets written instead, or for a snippet, what is said. As on the phones. */
+export type Entry = { write: string; heard: string; snippet: boolean };
 export type Summary = { id: string; title: string; created: number; preview: string };
 export type RecordMsg =
   | { type: "started"; sources: Source[] }
@@ -28,8 +31,6 @@ export type RecordMsg =
   | { type: "error"; source: Source; message: string }
   | { type: "done"; id: string | null };
 
-/** What to write. `heard` is what the engine writes instead, or for a snippet, what the person says. */
-export type Entry = { write: string; heard: string; snippet: boolean };
 export type Style = "formal" | "casual" | "low";
 
 /** The download that tells speakers apart. */
@@ -47,6 +48,7 @@ export const api = {
   stopMicCheck: () => invoke("stop_mic_check"),
   openPrivacy: (pane: "microphone" | "accessibility") => invoke("open_privacy_settings", { pane }),
   setDock: (on: boolean) => invoke("set_dock", { on }),
+  setLook: (look: Look) => invoke("set_look", { look }),
   openUpdate: () => invoke("open_update"),
   askTyping: () => invoke("ask_typing_permission"),
   download: (file: string) => invoke("download_model", { file }),
@@ -58,12 +60,15 @@ export const api = {
   list: () => invoke<Summary[]>("list_transcripts"),
   get: (id: string) => invoke<Transcript>("get_transcript", { id }),
   remove: (id: string) => invoke("delete_transcript", { id }),
+  words: () => invoke<Entry[]>("get_words"),
+  setWords: (words: Entry[]) => invoke("set_words", { words }),
+  style: () => invoke<Style>("get_style"),
+  setStyle: (style: Style) => invoke("set_style", { style }),
+  contactCount: () => invoke<number>("contact_count"),
+  readContacts: () => invoke<number>("read_contacts"),
+  importContacts: (path: string) => invoke<number>("import_contacts", { path }),
+  forgetContacts: () => invoke("forget_contacts"),
   copy: (text: string) => invoke("copy_text", { text }),
-  /** Null until something is saved. Computers don't say which kind of app the words go to, so there is one style. */
-  words: () => invoke<string>("read_memory", { name: "words" }).then((s) => (JSON.parse(s) ?? []) as Entry[]),
-  setWords: (all: Entry[]) => invoke("write_memory", { name: "words", json: JSON.stringify(all) }),
-  style: () => invoke<string>("read_memory", { name: "settings" }).then((s) => ((JSON.parse(s) as { other?: Style } | null)?.other ?? "formal")),
-  setStyle: (other: Style) => invoke("write_memory", { name: "settings", json: JSON.stringify({ other }) }),
   export: (name: string, text: string) => invoke<boolean>("export", { name, text }),
 };
 
