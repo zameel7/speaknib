@@ -1,10 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { api, langName, type Language as Spoken, type Status } from "./api";
-import plane from "./art/plane.jpg";
+import { walk } from "./art";
 import icon from "./icon.svg";
 import { mb } from "./parts";
-import { Button, Chip, Field, Icon, Keys, Link, Logo, Note, Progress, Steps, Text, Wave } from "../design/web";
+import { Art, Button, Chip, Field, Icon, Keys, Link, Logo, Note, Progress, Steps, Text, Wave } from "../design/web";
 
 type Step = "language" | "microphone" | "typing" | "try";
 const NAMES: Record<Step, string> = { language: "Languages", microphone: "Microphone", typing: "Typing", try: "Try it" };
@@ -53,7 +53,7 @@ export function Welcome(p: Props) {
         </div>
       </div>
       <aside data-tauri-drag-region aria-hidden="true">
-        {step === "language" && <><img src={plane} alt="" /><p>Say it once. <em>It's written.</em></p></>}
+        {step === "language" && <><Art picture={walk} /><p>Say it once. <em>It's written.</em></p></>}
         {step === "microphone" && <Wave bars={bars} height={170} alive />}
         {step === "typing" && <Guide done={p.status.can_type} />}
         {step === "try" && <><Keys big shortcut={settings.shortcut} /><p>Hold, talk, <em>let go</em></p></>}

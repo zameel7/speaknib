@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Gallery } from "./Gallery";
 import { kit, paint } from "./web";
-import picture from "../src/art/plane.jpg";
+import { ride as picture } from "../src/art";
 
 paint();
 const half = (mode: "light" | "dark") => <div style={{ colorScheme: mode, background: "var(--paper)", color: "var(--ink)", padding: 40, minWidth: 0 }}><Gallery kit={kit} picture={picture} /></div>;

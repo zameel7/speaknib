@@ -39,7 +39,7 @@ export const Icon = ({ name, size = 19, color }: Props["Icon"]) => (
 );
 
 export const Logo = ({ size = 29, mark }: Props["Logo"]) => (
-  <span className="logo" role="img" aria-label="Speaknib" style={{ fontSize: size * 0.87 }}><img src={nib} alt="" width={size} height={size} />{!mark && "Speaknib"}</span>
+  <span className="logo" role="img" aria-label="Speaknib" style={{ fontSize: size * 0.87 }}><img src={nib} alt="" width={size} height={size} />{!mark && <i className="wordmark" />}</span>
 );
 
 export const Button = ({ label, kind = "quiet", big, icon, hint, disabled, onPress }: Props["Button"]) => (
@@ -90,7 +90,7 @@ export const Item = ({ title, about, lead, onPress, hint }: Props["Item"]) => (
 );
 export const Note = ({ tone = "key", action, children }: Props["Note"]) => <div className={cx("note", tone)} role={tone === "alert" ? "alert" : undefined}><div>{children}</div>{action}</div>;
 export const Banner = ({ title, italic, about, picture, children }: Props["Banner"]) => (
-  <div className="banner" style={{ backgroundImage: `linear-gradient(90deg, rgb(16 27 43 / 0.88), rgb(16 27 43 / 0.55) 55%, rgb(16 27 43 / 0.05)), url(${picture})` }}><h2>{title}{italic && <> <em>{italic}</em></>}</h2>{about && <p>{about}</p>}{children && <div>{children}</div>}</div>
+  <div className="banner"><Art picture={picture} /><h2>{title}{italic && <> <em>{italic}</em></>}</h2>{about && <p>{about}</p>}{children && <div>{children}</div>}</div>
 );
 /** Both are there, and CSS shows one, so it changes with the look at once. */
 export const Art = ({ picture }: { picture: Drawing }) => <><img className="art day" src={String(picture.light)} alt="" /><img className="art night" src={String(picture.dark)} alt="" /></>;

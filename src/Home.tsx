@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Banner, Button, Card, Field, Keys, Link, Note, Stack, Text } from "../design/web";
 import { Page, type PageName } from "./App";
 import { api, type Status, type Summary } from "./api";
-import plane from "./art/plane.jpg";
+import { ride } from "./art";
 import type { Section } from "./Settings";
 import { Days } from "./Transcripts";
 
@@ -17,7 +17,7 @@ export function Home({ status, show, visit, settings, onError }: Props) {
   return (
     <Page>
       <Text size="title">Speak into any app</Text>
-      <Banner picture={plane} title="Hold the keys and" italic="speak" about="Let go, and the text is typed where your cursor is.">
+      <Banner picture={ride} title="Hold the keys and" italic="speak" about="Let go, and the text is typed where your cursor is.">
         <Keys shortcut={shortcut} />
         <Button label="Change" hint="Change the dictation shortcut" onPress={() => settings("general")} />
       </Banner>

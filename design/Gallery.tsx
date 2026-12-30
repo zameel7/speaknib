@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { icons, type IconName } from "./icons";
-import type { Kit, Picture } from "./kit";
+import type { Kit, Drawing } from "./kit";
 
 const BARS = [0.1, 0.2, 0.42, 0.3, 0.6, 0.85, 0.55, 0.95, 0.7, 0.4, 0.62, 0.3, 0.5, 0.24, 0.34, 0.16, 0.1];
 
 /** Every component on one page. */
-export function Gallery({ kit: K, picture }: { kit: Kit; picture: Picture }) {
+export function Gallery({ kit: K, picture }: { kit: Kit; picture: Drawing }) {
   const [on, setOn] = useState(true);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState(["English"]);
@@ -54,7 +54,7 @@ export function Gallery({ kit: K, picture }: { kit: Kit; picture: Picture }) {
       <K.Note tone="alert">The microphone gave only silence.</K.Note>
       <K.Banner title="Hold the keys and" italic="speak" about="Let go, and it's typed." picture={picture}><K.Button label="Change" onPress={nothing} /></K.Banner>
       <K.Steps all={["Languages", "Microphone", "Try it"]} at={1} />
-      <K.Empty title="Nothing here yet" about="Recordings are kept on this device only." picture={{ light: picture, dark: picture }} />
+      <K.Empty title="Nothing here yet" about="Recordings are kept on this device only." picture={picture} />
       <K.Stack across wrap>{(Object.keys(icons) as IconName[]).map((n) => <K.Icon key={n} name={n} />)}</K.Stack>
       {open && <K.Dialog title="A dialog" onClose={() => setOpen(false)}><K.Field label="When I say" value={text} onChange={setText} focus /><K.Stack across gap="s"><K.Button label="Save" kind="main" onPress={() => setOpen(false)} /><K.Button label="Cancel" onPress={() => setOpen(false)} /></K.Stack></K.Dialog>}
     </K.Stack>

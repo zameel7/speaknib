@@ -24,7 +24,7 @@ main > * { max-width: 800px; margin-inline: auto; } main > .note { margin-bottom
 .drop .button { margin-top: 8px; }
 
 /* a recording, and its text */
-.onair { position: sticky; top: -36px; z-index: 1; } .onair time { font: 400 24px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: var(--soft); }
+.onair { position: sticky; top: -36px; z-index: 1; } .onair time { font: 400 24px/1 var(--head); font-variant-numeric: lining-nums tabular-nums; color: var(--soft); }
 .tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
 .lines { display: flex; flex-direction: column; gap: 16px; user-select: text; } .lines:empty { display: none; }
 .lines li { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: baseline; }
@@ -44,15 +44,14 @@ main > * { max-width: 800px; margin-inline: auto; } main > .note { margin-bottom
 .choices { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; height: 176px; padding: 6px 2px 16px; overflow-y: auto; mask: linear-gradient(transparent, #000 6px calc(100% - 20px), transparent); }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 24px; margin-top: auto; padding-top: 12px; }
 .bar { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
-.welcome aside { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; margin: 12px 12px 12px 0; padding: 30px; overflow: hidden; border-radius: var(--radius-sheet); background: var(--stage); color: var(--on-key); }
-.welcome aside { --wave1: color-mix(in srgb, var(--accent) 32%, var(--stage)); --wave2: color-mix(in srgb, var(--accent) 72%, var(--stage)); --wave3: var(--on-key); }
-.welcome aside > * { pointer-events: none; } .welcome aside p { font: 400 33px/1.1 var(--serif); letter-spacing: -0.02em; text-align: center; }
-aside > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 86% 50%; /* all of the plane */ }
-.welcome aside > img + p { position: absolute; inset: auto 0 0; padding: 90px 30px 38px; background: linear-gradient(transparent, rgb(16 27 43 / 0.82)); color: #fff; }
+.welcome aside { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; margin: 12px 12px 12px 0; padding: 30px; overflow: hidden; border-radius: var(--radius-sheet); background: var(--stage); color: var(--on-stage); }
+.welcome aside { --wave1: color-mix(in srgb, var(--on-stage) 16%, var(--stage)); --wave2: color-mix(in srgb, var(--on-stage) 50%, var(--stage)); --wave3: var(--on-stage); }
+.welcome aside > * { pointer-events: none; } .welcome aside p { font: 600 33px/1.1 var(--head); letter-spacing: -0.02em; text-align: center; }
+.welcome aside .art { width: min(380px, 100%); height: auto; }
 /* The two macOS windows, in its own colours, and a pointer that shows where to click. One round is 8 seconds. */
 .guide { --paper: light-dark(#f6f6f6, #2b2a30); --side: light-dark(#e9e9ec, #232228); --bar: light-dark(#d2d2d8, #4a4952); --mac: #0a7aff; display: flex; flex-direction: column; align-items: center; gap: 30px; width: 100%; font-size: 12px; line-height: 1.35; }
 .guide .stage { position: relative; width: min(400px, 100%); height: 300px; color: light-dark(#1d1d1f, #f2f2f4); }
-.guide :is(.ask, .system) { position: absolute; background: var(--paper); box-shadow: 0 18px 50px rgb(10 8 40 / 0.35); }
+.guide :is(.ask, .system) { position: absolute; background: var(--paper); box-shadow: 0 18px 50px rgb(0 0 0 / 0.28); }
 .guide .ask { inset: 12px auto auto calc(50% - 115px); display: flex; flex-direction: column; align-items: center; gap: 7px; width: 230px; padding: 20px 16px 16px; border-radius: 16px; text-align: center; animation: ask 8s infinite; }
 .guide .ask img { width: 48px; } .guide .ask b { font-size: 13px; } .guide .ask span { margin-bottom: 6px; }
 .guide .ask i { width: 100%; padding: 6px; border-radius: 7px; background: var(--bar); font-style: normal; } .guide .ask .open { background: var(--mac); color: #fff; animation: push 8s infinite; }

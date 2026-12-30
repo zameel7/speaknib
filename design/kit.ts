@@ -13,7 +13,7 @@ type Press = { label: string; disabled?: boolean; onPress: () => void };
 export type Props = {
   /** Things under each other, or `across`. `fill` takes the room that is left. */
   Stack: With & { gap?: Space; across?: boolean; wrap?: boolean; between?: boolean; fill?: boolean };
-  /** `display`, `title` and `heading` are headings to screen readers. `heading` and `display` are in the serif. */
+  /** `display`, `title` and `heading` are headings to screen readers. `heading` and `display` are in Gabarito. */
   Text: With & { size?: Size; color?: Color; strong?: boolean; lines?: number; select?: boolean };
   Icon: { name: IconName; size?: number; color?: Color };
   /** The nib, with the name beside it unless `mark`. */
@@ -39,9 +39,9 @@ export type Props = {
   Item: { title: string; about?: string; lead?: string; onPress: () => void; hint?: string };
   /** Something to know or to do, before the rest. */
   Note: With & { action?: ReactNode; tone?: "key" | "alert" };
-  /** What a page is about, on a picture. */
+  /** What a page is about, beside a drawing. */
   /** `italic` is the end of the title, in italics. */
-  Banner: With & { title: string; italic?: string; about?: string; picture: Picture };
+  Banner: With & { title: string; italic?: string; about?: string; picture: Drawing };
   Empty: With & { title: string; about?: string; picture?: Drawing };
   /** 0 to 1, or nothing when it can't be known. */
   Progress: { label: string; done?: number };
