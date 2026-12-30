@@ -17,8 +17,8 @@ Superwhisper is one of the most adjustable dictation apps: many models, local or
 
 | | Speaknib | Superwhisper |
 |---|---|---|
-| Price | Free | [Free plan, and paid Pro](https://superwhisper.com/) |
-| Where speech is processed | On your computer, always | [Cloud models by default; local models available](https://superwhisper.com/docs) |
+| Price | Free | [Free plan; Pro is $8.49 a month, $84.99 a year or $249.99 once](https://superwhisper.com/docs/get-started/pricing) |
+| Where speech is processed | On your computer, always | [On your device with local models; Pro adds cloud models](https://superwhisper.com/docs/get-started/pricing) |
 | Works offline | Yes | [Yes, with local models](https://superwhisper.com/docs) |
 | Rewrites text with AI | No | [Yes, with built-in and custom modes](https://superwhisper.com/docs) |
 | Platforms | Mac (Apple silicon), Windows, Linux | [macOS, Windows, Linux, iOS, Android](https://superwhisper.com/docs) |
@@ -29,10 +29,10 @@ Superwhisper is one of the most adjustable dictation apps: many models, local or
 
 ## Where Superwhisper is better
 
-The modes. You can have one that writes messages casually and another that writes them formally. It also lets you choose bigger models, which can be more accurate than Speaknib's small one, if your computer or your privacy rules allow it.
+Its free plan has no word limit either, and the free local models keep your voice on your device, as Speaknib does. What it adds is the modes. You can have one that writes messages casually and another that writes them formally. It also lets you choose bigger models, which can be more accurate than Speaknib's small one, if your computer or your privacy rules allow it.
 
 ## Where Speaknib is better
 
-It's small: about 30 to 40 MB for each language. It never uses the cloud, so you can't leave the wrong model selected by accident. File transcription and call recording aren't behind a payment.
+It's small: about 30 to 40 MB for each language. It has no cloud models at all, so there is no wrong one to pick by accident. File transcription and call recording aren't behind a payment.
 
-*Facts about Superwhisper come from its own website, checked on 30 December 2026. We've left out the Pro price because we couldn't confirm it; see [their page](https://superwhisper.com/).*
+*Facts about Superwhisper come from its own website, checked on 30 December 2026.*

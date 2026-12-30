@@ -8,19 +8,19 @@ Yes. You need a connection once for each language you download, about 30 to 40 M
 
 ## Does it send my voice anywhere?
 
-No. Speech is recognized on your computer, in memory, and the sound isn't saved. The app has no server, no analytics and no crash reports. [How to check that yourself](/guides/is-dictation-private/).
+No. Speech is recognized on your device, in memory, and the sound isn't saved. The app has no server, no analytics and no crash reports. [How to check that yourself](/guides/is-dictation-private/).
 
 ## Does this website track me?
 
 It counts visits and downloads, so we know which pages help. It uses PostHog, without cookies, without recording your screen, and without a profile of you. If your browser sends Do Not Track or Global Privacy Control, it counts nothing. The app itself has none of this.
 
-## Which computers does it run on?
+## Which devices does it run on?
 
-Macs with Apple silicon and macOS 14.6 or later, Windows PCs, and Linux. It is made for modest machines: the engine needs roughly 120 MB of memory. There's no version for Intel Macs or phones yet.
+Macs with Apple silicon and macOS 14.6 or later, Windows PCs, and Linux. It is made for modest machines: the engine needs roughly 120 MB of memory. There's no version for Intel Macs. The apps for iPhone, iPad and Android are with testers, and are coming to the App Store and Google Play.
 
 ## Which languages does it understand?
 
-More than 70, from English and Spanish to Hindi, Arabic, Tamil, Japanese and Ukrainian. You choose one at a time. [See all of them, with accuracy](/languages/).
+More than 70, from English and Spanish to Hindi, Arabic, Tamil, Japanese and Ukrainian. Choose the ones you speak, then switch with a click or a shortcut, or let Speaknib detect which of them it hears. [See all of them, with accuracy](/languages/).
 
 ## It hears me, but no text appears. What do I do?
 
@@ -44,4 +44,4 @@ The Windows app isn't signed with a paid certificate yet, and Windows warns abou
 
 ## Who makes it?
 
-Speaknib is an independent project. The speech engine is [tinyasr](https://github.com/dkaraush/tinyasr) by dkaraush, whose models were trained mainly on openly licensed recordings.
+Speaknib is an independent project. The speech model is [TinyASR](/guides/telegram-speech-model/), which Telegram trained for its own apps and published for everyone. Telegram doesn't make or endorse Speaknib.

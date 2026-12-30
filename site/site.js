@@ -9,13 +9,14 @@ if (h1 && !still) {
     letters.forEach((c) => (c.style.opacity = 0));
     h1.classList.add("set");
     const home = nib.getBoundingClientRect();
+    const end = letters.at(-1).getBoundingClientRect();
     for (const [i, c] of letters.entries()) {
-      const r = c.getBoundingClientRect(), last = h1.querySelector(".last").getBoundingClientRect();
-      const line = c.closest(".last") ? 0 : r.top - last.top;
+      const r = c.getBoundingClientRect();
+      const line = r.top - end.top;
       nib.style.transform = `translate(${r.right - home.left}px, ${line}px) rotate(${i % 2 ? 4 : -3}deg)`;
       hole.setAttribute("r", 50 + ((i * 37) % 40));
       c.style.opacity = 1;
-      await wait(62);
+      await wait(38);
     }
     nib.style.transform = "";
     hole.setAttribute("r", 66);
@@ -91,6 +92,17 @@ document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("clic
   b.textContent = "Copy";
 }));
 
+// One of a few buttons at a time: the writing styles, and what is compared.
+const pick = (attr, show) => {
+  const all = [...document.querySelectorAll(`[${attr}]`)];
+  all.forEach((b) => b.addEventListener("click", () => {
+    all.forEach((x) => x.setAttribute("aria-pressed", x === b));
+    show(b.getAttribute(attr), all);
+  }));
+};
+pick("data-style", (text) => (document.getElementById("styled").textContent = text));
+pick("data-table", (id, all) => all.forEach((b) => (document.getElementById(b.dataset.table).hidden = b.dataset.table !== id)));
+
 const find = document.getElementById("find");
 find?.addEventListener("input", () => {
   for (const r of document.querySelectorAll("#langs tbody tr")) r.hidden = !r.cells[0].textContent.toLowerCase().includes(find.value.trim().toLowerCase());
@@ -98,10 +110,18 @@ find?.addEventListener("input", () => {
 
 // Download buttons lead to the releases page until the newest release's own files are known. Then they open the page with
 // the next steps, which starts the download.
-const buttons = document.querySelectorAll("[data-os]"), thanks = document.getElementById("thanks");
-if (buttons.length || thanks) {
+const buttons = document.querySelectorAll("[data-os]"), mains = document.querySelectorAll("[data-download]"), thanks = document.getElementById("thanks");
+if (mains.length || thanks) {
   const ends = { mac: ".dmg", win: "-setup.exe", deb: ".deb", appimage: ".AppImage" };
-  const ua = navigator.userAgent, os = /iPhone|iPad|Android/.test(ua) ? "" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
+  const ua = navigator.userAgent;
+  // an iPad says it is a Mac, but a Mac has no touch screen
+  const phone = /iPhone|iPad|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  const os = phone ? "" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : /Linux|X11/.test(ua) && !/CrOS/.test(ua) ? "deb" : "";
+  const you = phone ? ["See the phone app", "Coming soon to phones. Ready now for Mac, Windows and Linux."] : {
+    mac: ["Download for Mac", "Free and open source. macOS 14.6 or later, Apple silicon."],
+    win: ["Download for Windows", "Free and open source."],
+    deb: ["Download for Linux", "Free and open source. A .deb package, or choose AppImage below."],
+  }[os];
   const files = fetch("https://api.github.com/repos/zameel7/speaknib/releases?per_page=1").then((r) => r.json()).then(([release]) =>
     (k) => release?.assets.find((a) => a.name.endsWith(ends[k]))?.browser_download_url).catch(() => () => undefined);
   if (thanks) {
@@ -115,8 +135,19 @@ if (buttons.length || thanks) {
       if (ends[asked]) location.href = url(kind);
     });
   } else {
-    const main = document.querySelector("[data-download]");
-    if (os) main.textContent = os === "mac" ? "Download for Mac" : "Download for Windows";
+    if (you) {
+      // the one in the header stays short
+      for (const a of mains) {
+        if (!a.classList.contains("small")) a.textContent = you[0];
+        if (phone) a.href = "/#phones";
+      }
+      const note = document.querySelector("[data-note]");
+      if (note) note.textContent = you[1];
+      document.querySelector(`[data-card="${phone ? "phone" : os}"]`)?.classList.add("yours");
+      if (os === "mac") navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then(({ architecture }) => {
+        if (architecture === "x86" && note) note.textContent = "This looks like an Intel Mac. Speaknib needs Apple silicon for now.";
+      }).catch(() => {});
+    }
     files.then((url) => {
       const lead = (link, k) => {
         if (!url(k)) return;
@@ -129,7 +160,7 @@ if (buttons.length || thanks) {
         });
       };
       buttons.forEach((b) => lead(b, b.dataset.os));
-      if (os) lead(main, os);
+      if (os) mains.forEach((a) => lead(a, os));
     });
   }
 }
