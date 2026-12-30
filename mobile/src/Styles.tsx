@@ -4,7 +4,7 @@ import type { Kind, Style } from "../modules/speaknib";
 import { useMemory } from "./memory";
 import { IOS } from "./setup";
 import { sized } from "./size";
-import { Body, INK, s, SKY, SmallKey, Tick, Title, useColors } from "./ui";
+import { Body, s, SmallKey, Tick, Title, useColors } from "./ui";
 
 const KINDS: { id: Kind; name: string; apps: string }[] = [
   { id: "chat", name: "Chats", apps: "WhatsApp, Telegram, Messages and other chats" },
@@ -35,11 +35,11 @@ export function Styles() {
       )}
       {STYLES.map((x) => {
         const on = settings[kind] === x.id;
-        const ink = on ? INK : c.ink;
+        const ink = on ? c.onKey : c.ink;
         return (
-          <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => change({ ...settings, [kind]: x.id })} style={({ pressed }) => [t.style, { backgroundColor: on ? SKY : c.card, borderColor: on ? c.edge : c.line }, pressed && s.dim]}>
-            <View style={s.row}><Body bold color={ink} style={s.fill}>{x.name}</Body>{on && <Tick color={INK} />}</View>
-            <Body color={on ? INK : c.soft} style={s.smallText}>{x.hint}</Body>
+          <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => change({ ...settings, [kind]: x.id })} style={({ pressed }) => [t.style, { backgroundColor: on ? c.key : c.card, borderColor: on ? c.edge : c.line }, pressed && s.dim]}>
+            <View style={s.row}><Body bold color={ink} style={s.fill}>{x.name}</Body>{on && <Tick color={c.onKey} />}</View>
+            <Body color={on ? c.onKey : c.soft} style={s.smallText}>{x.hint}</Body>
             <Body color={ink} style={[s.smallText, t.sample]}>{x.sample}</Body>
           </Pressable>
         );

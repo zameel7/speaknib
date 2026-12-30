@@ -8,7 +8,7 @@ import { Languages, likely, spoken, type Choice } from "./Languages";
 import { useMemory } from "./memory";
 import { IOS, type Setup } from "./setup";
 import { sized } from "./size";
-import { BigKey, Body, Card, Field, IconKey, Label, Link, Point, Progress, s, SmallKey, Title, useColors, useStill } from "./ui";
+import { Art, BigKey, Body, Card, Field, IconKey, Label, Link, Point, Progress, s, SmallKey, Title, useColors, useStill } from "./ui";
 import { Wave } from "./Wave";
 import { readContacts } from "./Words";
 
@@ -110,7 +110,7 @@ function Hello({ next }: { next: () => void }) {
     <>
       <ScrollView style={[w.hero, { backgroundColor: c.hero }]} contentContainerStyle={w.heroPage}>
         <Title size={40} color={c.onHero}>{"Talk, and\nSpeaknib types\nin every app"}</Title>
-        <Wave bars={13} tones={c.tones} style={w.heroWave} />
+        <Art name="walk" style={w.heroArt} />
         <Label color={c.onHero}>no login, no servers</Label>
         <Body color={c.onHero} style={w.heroText}>{`Your voice becomes text on this ${Platform.OS === "ios" ? (Platform.isPad ? "iPad" : "iPhone") : "phone"}. Nothing you say leaves it.`}</Body>
       </ScrollView>
@@ -159,7 +159,7 @@ function Microphone({ allowed, allow, next }: { allowed: boolean; allow: () => v
           ? IOS ? "It writes down only what you say while you use its yellow button." : "It listens only while you hold the voice button, or between two taps on it."
           : heard ? "Your microphone works. Nothing is recorded here." : "Watch the wave: it follows your voice."}
       </Body>
-      <View style={w.middle}><Wave key={String(allowed)} bars={13} tones={c.pageTones} level={allowed ? level : undefined} style={w.bigWave} /></View>
+      <View style={w.middle}><Wave key={String(allowed)} bars={13} tones={c.tones} level={allowed ? level : undefined} style={w.bigWave} /></View>
       <Foot>
         {allowed ? <BigKey label={heard ? "Next" : "Continue anyway"} onPress={next} /> : (
           <>
@@ -178,7 +178,7 @@ function On({ title, text, next }: { title: string; text: string; next: () => vo
     <>
       <Title>{title}</Title>
       <Body color={c.soft} style={w.lead}>{text}</Body>
-      <View style={w.middle}><Wave bars={13} tones={c.pageTones} style={w.bigWave} /></View>
+      <View style={w.middle}><Wave bars={13} tones={c.tones} style={w.bigWave} /></View>
       <Foot><BigKey label="Next" onPress={next} /></Foot>
     </>
   );
@@ -322,6 +322,7 @@ function Names({ next }: { next: () => void }) {
       <ScrollView style={s.fill} showsVerticalScrollIndicator={false}>
         <Title>Spell your people’s names right</Title>
         <Body color={c.soft} style={w.lead}>Speech apps guess at names. If Speaknib knows who you know, it writes them the way you do.</Body>
+        <Art name="meet" style={w.people} />
         <Card>
           <Label>without your contacts</Label>
           <Body color={c.soft} style={w.example}>Tell Pria I’m on my way</Body>
@@ -353,10 +354,10 @@ function Ready({ setup: p }: { setup: Setup }) {
   return (
     <>
       <ScrollView contentContainerStyle={w.ready}>
-        <Wave bars={13} tones={c.pageTones} style={w.readyWave} />
+        <Art name="ride" style={w.readyArt} />
         <Title size={42} style={s.center}>{skipped ? "Almost there" : "You’re all set"}</Title>
         <Body color={c.soft} style={[s.center, w.narrow]}>
-          {skipped ? `You skipped ${skipped}. You can set it up on the next screen.` : IOS ? "Before you dictate in other apps, tap Start listening in Speaknib." : "Open any app and tap where you type. The yellow button will be there."}
+          {skipped ? `You skipped ${skipped}. You can set it up on the next screen.` : IOS ? "In any app, hold the globe key and choose Speaknib. The yellow button is on the keyboard." : "Open any app and tap where you type. The yellow button will be there."}
         </Body>
       </ScrollView>
       <Foot><BigKey label="Start using Speaknib" onPress={() => p.setWelcomed(true)} /></Foot>
@@ -375,7 +376,7 @@ const w = sized({
   grow: { flexGrow: 1 },
   hero: { flex: 1, borderRadius: 30 },
   heroPage: { flexGrow: 1, padding: 26 },
-  heroWave: { flex: 1, minHeight: 150, maxHeight: 340, marginVertical: 18 },
+  heroArt: { flex: 1, width: "100%", minHeight: 190, maxHeight: 360, marginVertical: 18 },
   heroText: { marginTop: 6 },
   middle: { flex: 1, alignItems: "center", justifyContent: "center" },
   bigWave: { width: "86%", height: 210 },
@@ -390,8 +391,9 @@ const w = sized({
   messageTop: { paddingHorizontal: 18, paddingVertical: 11 },
   messageText: { minHeight: 118, borderWidth: 0, textAlignVertical: "top", fontSize: 18, lineHeight: 26 },
   ready: { flexGrow: 1, justifyContent: "center", alignItems: "center", gap: 14 },
-  readyWave: { width: "80%", height: 170 },
+  readyArt: { width: "100%", height: 170 },
   narrow: { maxWidth: 330 },
+  people: { width: "100%", height: 170, marginBottom: 16 },
   example: { fontSize: 19, lineHeight: 26, marginTop: 4 },
   second: { marginTop: 16 },
 });

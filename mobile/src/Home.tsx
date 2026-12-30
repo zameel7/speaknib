@@ -10,8 +10,7 @@ import { useMemory } from "./memory";
 import { IOS, type Setup } from "./setup";
 import { sized } from "./size";
 import { Styles } from "./Styles";
-import { BigKey, Body, Card, Field, Icon, IconKey, INK, Label, s, SKY, SmallKey, Title, Toggle, useColors } from "./ui";
-import { Wave } from "./Wave";
+import { Art, BigKey, Body, Card, Field, Icon, IconKey, Label, s, SmallKey, Title, Toggle, useColors } from "./ui";
 import { Words } from "./Words";
 
 const TABS = [["home", "Home"], ["words", "Dictionary"], ["style", "Style"], ["snippets", "Snippets"]] as const;
@@ -49,7 +48,7 @@ export function Home(p: Setup) {
         <View style={[h.tabs, { borderColor: c.line, paddingBottom: inset.bottom + 6 }]}>
           {TABS.map(([id, name]) => (
             <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === page }} onPress={() => setPage(id)} style={h.tab}>
-              <View style={[h.pill, { backgroundColor: id === page ? SKY : "transparent" }]}><Icon name={id} size={20} color={id === page ? INK : c.soft} /></View>
+              <View style={[h.pill, { backgroundColor: id === page ? c.key : "transparent" }]}><Icon name={id} size={20} color={id === page ? c.onKey : c.soft} /></View>
               <Label color={id === page ? c.ink : c.soft} style={h.name}>{name}</Label>
             </Pressable>
           ))}
@@ -79,7 +78,7 @@ function Main({ setup: p, settings, choose }: { setup: Setup; settings: () => vo
         p.progress === null && <Notice title="No language yet" text="Choose the languages you speak. Each is a download of 30 to 40 MB, once. Then it works offline." action="Choose" onPress={choose} />
       ) : (
         <View style={[h.hero, { backgroundColor: c.hero }]}>
-          <Wave bars={21} tones={c.tones} style={h.wave} />
+          <Art name="ride" style={h.art} />
           <Body bold color={c.onHero}>Ready, even offline</Body>
           <Body color={c.onHero}>
             {`Open any app and tap a text box. ${IOS ? "Hold the globe key and choose Speaknib. " : ""}Then hold the yellow button while you talk, or tap it to start and stop.`}
@@ -229,7 +228,7 @@ const h = sized({
   settings: { marginLeft: -14, marginBottom: 6 },
   lead: { marginBottom: 14 },
   hero: { borderRadius: 26, padding: 20, gap: 4 },
-  wave: { height: 84, marginBottom: 10 },
+  art: { width: "100%", height: 118, marginBottom: 12 },
   start: { marginTop: 14 },
   notice: { gap: 4 },
   help: { gap: 12, alignItems: "flex-start", paddingHorizontal: 4, paddingBottom: 4 },

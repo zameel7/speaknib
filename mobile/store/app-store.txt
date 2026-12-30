@@ -3,10 +3,10 @@ Talk, and Speaknib writes it down, in any app with a keyboard.
 Speaknib is a keyboard for your voice. Pick it in Messages, Mail, Notes or wherever you type, and hold the button while you talk. Let go, and your words are typed where your cursor is.
 
 HOW IT WORKS
-• Start listening once in the Speaknib app. iPhone and iPad do not let a keyboard use the microphone, so the app listens for it.
-• Go to any app and switch to the Speaknib keyboard.
-• Hold the button, talk, and let go.
-• The microphone turns off by itself after 10 minutes without dictation.
+• Turn on the Speaknib keyboard in Settings, with Allow Full Access. iPhone and iPad let a keyboard use the microphone only with that.
+• In any app, switch to the Speaknib keyboard.
+• Hold the yellow button, talk, and let go. Or tap it once, talk, and tap again.
+• It listens only while you use the button. Without Full Access the keys still work, and dictation doesn't.
 
 IT HEARS WHICH LANGUAGE YOU SPEAK
 Choose every language you speak, and just talk. English, Malayalam, Hindi, Arabic, Spanish, French, Portuguese, German and many more. Each is one download of about 30 to 40 MB.
@@ -19,6 +19,7 @@ IT WRITES YOUR WAY
 
 PRIVATE BY DESIGN
 • Your voice becomes text on your device. It is never sent to us or to anyone else.
+• What you type with the keys isn't saved or sent anywhere.
 • No account, no ads and no analytics in the app.
 • It keeps no history of what you dictate, unless you turn that on. Then it stays on your device.
 • After you download a language, Speaknib works without internet.

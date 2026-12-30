@@ -1,27 +1,27 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, Text, TextInput, useColorScheme, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Image, Pressable, Text, TextInput, useColorScheme, View, type ImageStyle, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { sized, z } from "./size";
 
-// The look is Rabeeh T A's, from his Speaknib for Android, in our colors: 70% page, 20% sky, 10% amber.
+// The layout is Rabeeh T A's, from his Speaknib for Android. White and ink, with amber for what matters, as on the website.
 export const AMBER = "#ffb627";
-export const INK = "#1d2433";
-/** Keys and what is chosen. The same in the dark, with INK on it. */
-export const SKY = "#d3e3f6";
+export const INK = "#1a1a1a";
 const light = {
-  page: "#ffffff", ink: "#161616", soft: "#5f6066", line: "#e0e3e8", card: "#ffffff", sand: "#f0f3f7", alert: "#b52a18",
-  hero: SKY, onHero: INK, edge: INK, tones: ["#eaf2fb", "#9dbfe6", "#2f5f9e"], pageTones: ["#e3edf9", "#a9c8ec", "#2f5f9e"], tick: "#2f5f9e",
+  page: "#ffffff", ink: INK, soft: "#595959", line: "#dcdcd8", card: "#ffffff", sand: "#f4f4f2", alert: "#b52a18",
+  /** The main key. */ main: INK, onMain: "#ffffff",
+  /** What is chosen. */ key: "#ffe6b3", onKey: INK, edge: INK,
+  hero: AMBER, onHero: INK, tones: ["#ecece8", AMBER, INK], tick: INK,
 };
 const dark: typeof light = {
-  page: "#121212", ink: "#f2f2f2", soft: "#a8a8a8", line: "#2e2e2e", card: "#1c1c1c", sand: "#262a30", alert: "#ff8f7d",
-  hero: "#22354d", onHero: "#f2f2f2", edge: "#000000", tones: ["#2f4763", "#5f8dc4", "#b9d6f7"], pageTones: ["#22354d", "#4a76ab", "#b9d6f7"], tick: "#b9d6f7",
+  page: "#121212", ink: "#f2f2f2", soft: "#a8a8a8", line: "#303030", card: "#1c1c1c", sand: "#262626", alert: "#ff8f7d",
+  main: "#f2f2f2", onMain: INK, key: "#45350f", onKey: "#ffe6b3", edge: AMBER,
+  hero: "#2b2417", onHero: "#fff3d9", tones: ["#2c2c2c", AMBER, "#f2f2f2"], tick: AMBER,
 };
 export const useColors = () => (useColorScheme() === "dark" ? dark : light);
 
 const BODY = "Atkinson Hyperlegible Next";
 export const font = {
-  // the large cut, for large letters. Android has it from app.json
-  serif: { fontFamily: "Newsreader", ...(Platform.OS === "ios" && { fontVariationSettings: "'opsz' 48" }) } as TextStyle,
+  head: { fontFamily: "Gabarito", fontWeight: "600" } as TextStyle,
   mono: { fontFamily: "Space Mono" } as TextStyle,
   body: { fontFamily: BODY, fontWeight: "400" } as TextStyle,
   bold: { fontFamily: BODY, fontWeight: "600" } as TextStyle,
@@ -42,7 +42,7 @@ type Words = { children: ReactNode; color?: string; style?: StyleProp<TextStyle>
 
 export function Title({ children, color, size = 34, style, lines }: Words & { size?: number }) {
   const c = useColors();
-  return <Text accessibilityRole="header" numberOfLines={lines} style={[font.serif, { fontSize: z(size), lineHeight: z(size * 1.12), letterSpacing: z(size * -0.015), color: color ?? c.ink }, style]}>{children}</Text>;
+  return <Text accessibilityRole="header" numberOfLines={lines} style={[font.head, { fontSize: z(size), lineHeight: z(size * 1.12), letterSpacing: z(size * -0.015), color: color ?? c.ink }, style]}>{children}</Text>;
 }
 
 export function Body({ children, color, style, bold, lines }: Words & { bold?: boolean }) {
@@ -55,16 +55,15 @@ export function Label({ children, color, style }: Words) {
   return <Text style={[font.mono, { fontSize: z(13), lineHeight: z(19), color: color ?? c.soft }, style]}>{children}</Text>;
 }
 
-/** The main thing to do on a page: a flat key with a hard edge that goes down when pressed. */
+/** The main thing to do on a page: a key that gives way a little when pressed. */
 export function BigKey(p: { label: string; disabled?: boolean; onPress: () => void }) {
   const c = useColors();
-  const [drop] = useState(() => new Animated.Value(0));
-  const move = (to: number) => Animated.timing(drop, { toValue: to, duration: 90, useNativeDriver: true }).start();
+  const [size] = useState(() => new Animated.Value(1));
+  const move = (to: number) => Animated.timing(size, { toValue: to, duration: 90, useNativeDriver: true }).start();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} onPressIn={() => move(z(4))} onPressOut={() => move(0)} style={[s.big, p.disabled && s.dim]}>
-      <View style={[s.edge, { backgroundColor: c.edge }]} />
-      <Animated.View style={[s.key, { borderColor: c.edge, transform: [{ translateY: drop }] }]}>
-        <Body bold color={INK} style={s.center}>{p.label}</Body>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} onPressIn={() => move(0.97)} onPressOut={() => move(1)} style={[s.big, p.disabled && s.dim]}>
+      <Animated.View style={[s.key, { backgroundColor: c.main, transform: [{ scale: size }] }]}>
+        <Body bold color={c.onMain} style={s.center}>{p.label}</Body>
       </Animated.View>
     </Pressable>
   );
@@ -74,8 +73,8 @@ export function BigKey(p: { label: string; disabled?: boolean; onPress: () => vo
 export function SmallKey(p: { label: string; on?: boolean; disabled?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: p.on, disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} style={({ pressed }) => [s.small, { backgroundColor: p.on ? SKY : c.sand, borderColor: p.on ? c.edge : "transparent" }, (pressed || p.disabled) && s.dim]}>
-      <Body color={p.on ? INK : c.ink} style={s.smallText}>{p.label}</Body>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: p.on, disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} style={({ pressed }) => [s.small, { backgroundColor: p.on ? c.key : c.sand, borderColor: p.on ? c.edge : "transparent" }, (pressed || p.disabled) && s.dim]}>
+      <Body color={p.on ? c.onKey : c.ink} style={s.smallText}>{p.label}</Body>
     </Pressable>
   );
 }
@@ -108,8 +107,8 @@ export function Toggle(p: { label: string; hint?: string; on: boolean; onChange:
         <Body>{p.label}</Body>
         {p.hint && <Body color={c.soft} style={s.smallText}>{p.hint}</Body>}
       </View>
-      <View style={[s.switch, { backgroundColor: p.on ? SKY : c.sand, borderColor: p.on ? c.edge : c.soft, alignItems: p.on ? "flex-end" : "flex-start" }]}>
-        <View style={[s.knob, { backgroundColor: p.on ? INK : c.soft }]} />
+      <View style={[s.switch, { backgroundColor: p.on ? c.tick : c.sand, borderColor: p.on ? c.tick : c.soft, alignItems: p.on ? "flex-end" : "flex-start" }]}>
+        <View style={[s.knob, { backgroundColor: p.on ? c.page : c.soft }]} />
       </View>
     </Pressable>
   );
@@ -163,6 +162,18 @@ export function Icon({ name, color, size = 24 }: { name: keyof typeof ICONS; col
   );
 }
 
+const ART = {
+  walk: { light: require("../assets/art/walk.png"), dark: require("../assets/art/walk-dark.png") },
+  ride: { light: require("../assets/art/ride.png"), dark: require("../assets/art/ride-dark.png") },
+  meet: { light: require("../assets/art/meet.png"), dark: require("../assets/art/meet-dark.png") },
+} as const;
+
+/** One of Rabeeh T A's drawings of people with a giant pen. Decoration, so screen readers pass over it. */
+export function Art({ name, style }: { name: keyof typeof ART; style?: StyleProp<ImageStyle> }) {
+  const look = useColorScheme() === "dark" ? "dark" : "light";
+  return <Image source={ART[name][look]} resizeMode="contain" accessible={false} accessibilityElementsHidden importantForAccessibility="no" style={style} />;
+}
+
 /** The nib of the logo. */
 export function Nib({ size, on }: { size: number; on: string }) {
   return (
@@ -178,9 +189,8 @@ export const s = sized({
   fill: { flex: 1 },
   center: { textAlign: "center" },
   dim: { opacity: 0.5 },
-  big: { alignSelf: "stretch", paddingBottom: 4 },
-  edge: { position: "absolute", left: 0, right: 0, top: 4, bottom: 0, borderRadius: 40 },
-  key: { minHeight: 56, borderRadius: 40, borderWidth: 1.5, backgroundColor: SKY, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, paddingVertical: 10 },
+  big: { alignSelf: "stretch" },
+  key: { minHeight: 56, borderRadius: 40, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, paddingVertical: 10 },
   small: { minHeight: 48, borderRadius: 24, borderWidth: 1.5, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 8 },
   smallText: { fontSize: 16, lineHeight: 22 },
   link: { minHeight: 48, justifyContent: "center", alignItems: "center", paddingHorizontal: 12 },
