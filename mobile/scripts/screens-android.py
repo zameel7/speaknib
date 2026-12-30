@@ -76,8 +76,15 @@ shot("5-button")
 # Each look at the screen switches accessibility services off for a moment, so leave the app alone for a while before
 # anything that needs the voice button.
 QUIET = 12
-tap("Next")
-find("Tap the box", 240, QUIET)
+# With the button on, this step has a Next; when it comes on late, the app goes on by itself.
+for _ in range(12):
+    time.sleep(QUIET)
+    now = screen()
+    if "Tap the box" in now:
+        break
+    if 'text="Next"' in now:
+        tap("Next", 5)
+find("Tap the box", 60, QUIET)
 box = find("Tap here")
 time.sleep(QUIET)
 adb("shell", "input", "tap", *map(str, box))
