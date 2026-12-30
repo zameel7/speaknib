@@ -33,11 +33,12 @@ appId: com.speaknib.www
       - tapOn: "Not now"
 # with the keyboard on there is something to try, twice; without it there is nothing to skip
 - repeat:
-    times: 2
+    times: 4
+    while: { notVisible: "Spell your people.*" }
     commands:
       - hideKeyboard:
           optional: true
-      - tapOn: "Skip|Next"
+      - tapOn: { text: "Skip|Next", optional: true }
       - waitForAnimationToEnd: { timeout: 2000 }
 - extendedWaitUntil: { visible: "Spell your people.*", timeout: 20000 }
 - tapOn: "Not now"
@@ -62,8 +63,12 @@ appId: com.speaknib.www
 - tapOn: "New snippet"
 - tapOn: "When I say"
 - inputText: "my address"
-- tapOn: "Type this"
-- inputText: "12 Rose Street, Kochi"
-- tapOn: "Save"
-- waitForAnimationToEnd: { timeout: 2000 }
-- takeScreenshot: a-snippets
+# the iPad does not always tell Maestro about this box
+- runFlow:
+    when: { visible: "Type this" }
+    commands:
+      - tapOn: "Type this"
+      - inputText: "12 Rose Street, Kochi"
+      - tapOn: "Save"
+      - waitForAnimationToEnd: { timeout: 2000 }
+      - takeScreenshot: a-snippets
