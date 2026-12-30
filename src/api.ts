@@ -28,6 +28,10 @@ export type RecordMsg =
   | { type: "error"; source: Source; message: string }
   | { type: "done"; id: string | null };
 
+/** What to write. `heard` is what the engine writes instead, or for a snippet, what the person says. */
+export type Entry = { write: string; heard: string; snippet: boolean };
+export type Style = "formal" | "casual" | "low";
+
 /** The download that tells speakers apart. */
 export const VOICES = "voices.onnx";
 
@@ -55,6 +59,11 @@ export const api = {
   get: (id: string) => invoke<Transcript>("get_transcript", { id }),
   remove: (id: string) => invoke("delete_transcript", { id }),
   copy: (text: string) => invoke("copy_text", { text }),
+  /** Null until something is saved. Computers don't say which kind of app the words go to, so there is one style. */
+  words: () => invoke<string>("read_memory", { name: "words" }).then((s) => (JSON.parse(s) ?? []) as Entry[]),
+  setWords: (all: Entry[]) => invoke("write_memory", { name: "words", json: JSON.stringify(all) }),
+  style: () => invoke<string>("read_memory", { name: "settings" }).then((s) => ((JSON.parse(s) as { other?: Style } | null)?.other ?? "formal")),
+  setStyle: (other: Style) => invoke("write_memory", { name: "settings", json: JSON.stringify({ other }) }),
   export: (name: string, text: string) => invoke<boolean>("export", { name, text }),
 };
 

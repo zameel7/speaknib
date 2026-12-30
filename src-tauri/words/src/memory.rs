@@ -129,9 +129,13 @@ impl Memory {
         Names::new(words.into_iter().filter(|e| !e.snippet).map(|e| e.write).chain(names))
     }
 
-    /// `text` as it should be typed there.
-    pub fn finish(&self, text: &str, to: &Place) -> String {
+    /// How to write there.
+    pub fn style(&self, to: &Place) -> Style {
         let _one = one();
+        self.style_there(to)
+    }
+
+    fn style_there(&self, to: &Place) -> Style {
         let s: Settings = self.load("settings");
         let style = match Kind::of(&to.app.to_lowercase()) {
             Kind::Chat => s.chat,
@@ -139,8 +143,13 @@ impl Memory {
             Kind::Mail => s.mail,
             Kind::Other => s.other,
         };
-        let style = if to.search && style == Style::Formal { Style::Casual } else { style };
-        finish(text, style, &self.load::<Vec<Entry>>("words"))
+        if to.search && style == Style::Formal { Style::Casual } else { style }
+    }
+
+    /// `text` as it should be typed there.
+    pub fn finish(&self, text: &str, to: &Place) -> String {
+        let _one = one();
+        finish(text, self.style_there(to), &self.load::<Vec<Entry>>("words"))
     }
 
     /// Counts a dictation and keeps its text, if the person wants that and the box allows it.

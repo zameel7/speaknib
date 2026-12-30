@@ -41,7 +41,8 @@ nav .update, nav .update:hover:not([aria-current]) { margin-top: auto; justify-c
 main { overflow-y: auto; padding: 46px 44px 44px; }
 section { display: flex; flex-direction: column; gap: 20px; max-width: 700px; }
 h1 { font: 400 36px/1.12 Newsreader, ui-serif, serif; letter-spacing: -0.015em; overflow-wrap: anywhere; }
-button, select, input[type="search"], textarea { font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: 16px; background: var(--field); padding: 7px 15px; }
+h2 { margin: 0; font: 400 23px/1.2 Newsreader, ui-serif, serif; }
+button, select, input[type="search"], .words input, textarea { font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: 16px; background: var(--field); padding: 7px 15px; }
 button { font-weight: 550; border: 1.5px solid transparent; border-radius: 20px; background: var(--sand); }
 button:hover:not(:disabled) { background: var(--hover); }
 button:disabled { opacity: 0.5; }
@@ -103,6 +104,13 @@ dt { font-weight: 650; }
 .lines time { color: var(--soft); font-variant-numeric: tabular-nums; }
 .lines p { max-width: 65ch; }
 .lines b { margin-inline-end: 8px; }
+.words { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.words form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.words textarea { padding: 7px 15px; border-radius: 16px; field-sizing: content; max-height: 160px; }
+.words b { white-space: pre-line; overflow-wrap: anywhere; }
+.words .models small, .words .models b { display: block; }
+.modes legend h2 { color: var(--ink); }
+.modes .sample { margin-top: 8px; }
 .models { padding: 4px 18px; }
 .list { padding: 0 6px; }
 .list[hidden] { display: none; }

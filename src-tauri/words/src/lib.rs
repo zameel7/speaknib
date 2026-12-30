@@ -32,14 +32,17 @@ pub enum Style {
 
 impl Style {
     pub fn apply(self, text: &str) -> String {
-        if self == Style::Formal {
-            return text.into();
-        }
+        let open = &text[..text.len() - self.stop(text).len()];
+        if self == Style::Low { open.to_lowercase() } else { open.into() }
+    }
+
+    /// The full stop that it leaves out at the end. Between two sentences it belongs there again.
+    pub fn stop(self, text: &str) -> &str {
         let open = match text.strip_suffix(['.', '。', '।']) {
-            Some(t) if !t.ends_with('.') => t,
+            Some(t) if self != Style::Formal && !t.ends_with('.') => t,
             _ => text,
         };
-        if self == Style::Low { open.to_lowercase() } else { open.into() }
+        &text[open.len()..]
     }
 }
 
@@ -127,6 +130,7 @@ mod tests {
         assert_eq!(Style::Casual.apply(t), "Hey, are you free? Let's do 12");
         assert_eq!(Style::Low.apply(t), "hey, are you free? let's do 12");
         assert_eq!(Style::Casual.apply("Well..."), "Well...");
+        assert_eq!((Style::Casual.stop(t), Style::Formal.stop(t), Style::Low.stop("Well...")), (".", "", ""));
         assert_eq!(Style::Casual.apply("मैं आता हूँ।"), "मैं आता हूँ");
     }
 

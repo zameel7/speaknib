@@ -16,6 +16,7 @@ export function Keys({ shortcut }: { shortcut: string }) {
 
 const PATHS: Record<string, ReactNode> = {
   dictate: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></>,
+  words: <><rect x="4.5" y="3.5" width="15" height="17" rx="2.5" /><path d="M8.5 8.5h7M8.5 12.5h4.5" /></>,
   record: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none" /></>,
   file: <path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4" />,
   history: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.5l3.5 2" /></>,

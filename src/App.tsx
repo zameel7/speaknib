@@ -7,10 +7,12 @@ import icon from "./icon.svg";
 import { Icon, Keys, mb } from "./parts";
 import { clock, toSrt, toText, toVtt, transcriptLines } from "./transcript";
 import { Welcome } from "./Welcome";
+import { Words } from "./Words";
 
-type Page = "dictate" | "record" | "file" | "history" | "languages";
+type Page = "dictate" | "words" | "record" | "file" | "history" | "languages";
 const PAGES: [Page, string][] = [
   ["dictate", "Dictate"],
+  ["words", "Your words"],
   ["record", "Record"],
   ["file", "Transcribe file"],
   ["history", "History"],
@@ -127,13 +129,14 @@ export function App() {
             <button onClick={() => setError("")}>Dismiss</button>
           </div>
         )}
-        {!ready && page !== "languages" && page !== "history" && (
+        {!ready && page !== "languages" && page !== "history" && page !== "words" && (
           <div className="setup">
             <p>{langName(settings.lang)} needs a one-time download of {mb(model.size)}. After that everything runs offline.</p>
             <DownloadButton progress={downloads[model.file]} onClick={() => download(model.file)} />
           </div>
         )}
         {page === "dictate" && <Dictate status={status} run={run} setup={() => setWelcome(true)} />}
+        {page === "words" && <Words onError={setError} />}
         {page === "record" && <Record rec={record} ready={ready} show={show} status={status} progress={downloads[VOICES]} getVoices={() => download(VOICES)} />}
         {page === "file" && <FilePage job={file} ready={ready} show={show} />}
         {page === "history" && <History id={viewing} open={setViewing} onError={setError} />}

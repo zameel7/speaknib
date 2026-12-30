@@ -7,13 +7,16 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
+use speaknib_words::hearing;
+use speaknib_words::memory::Place;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::App;
-use crate::audio::Source;
+use crate::audio::{RATE, Source};
 use crate::inject::{self, Typist};
-use crate::live::{self, Update, text};
+use crate::language::Language;
+use crate::live::{self, Update, Word, text};
 
 /// A press shorter than this is a tap.
 const TAP: Duration = Duration::from_millis(400);
@@ -154,7 +157,7 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     let languages = state.languages();
     hud(app, Hud::Language { value: if languages.len() > 1 { "auto".into() } else { languages[0].lang.clone() } });
 
-    let mut out = Output { typist: None, waiting: String::new(), all: String::new(), failed: None };
+    let mut out = Output { typist: None, waiting: String::new(), all: String::new(), stop: String::new(), failed: None };
     if inject::allowed() {
         match Typist::new() {
             Ok(t) => out.typist = Some(t),
@@ -173,15 +176,22 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
         }
     });
 
+    let mut again = Again { app, languages: &languages, names: state.memory.names(), lang: languages[0].lang.clone(), audio: Vec::new(), from: 0 };
     let turn = state.dictation.typing.lock().unwrap();
     let result = live::run(Source::Mic, state.pick(&languages), stop, |u| match u {
-        Update::Heard(_) => {}
-        Update::Language(l) => hud(app, Hud::Language { value: l.into() }),
+        Update::Heard(pcm) => again.audio.extend_from_slice(pcm),
+        Update::Language(l) => {
+            again.lang = l.into();
+            hud(app, Hud::Language { value: l.into() });
+        }
         Update::Level(value) => hud(app, Hud::Level { value }),
         _ if cancel.load(Ordering::Relaxed) => {}
         Update::Partial(w) => hud(app, Hud::Text { value: recent(&out.all, &text(&w)) }),
         Update::Commit(w) => {
-            out.add(&text(&w));
+            let said = again.hear(&w);
+            let place = Place::default();
+            let stop = state.memory.style(&place).stop(&said).to_string();
+            out.add(&state.memory.finish(&said, &place), stop);
             hud(app, Hud::Text { value: recent(&out.all, "") });
             // typing while the hotkey is down would mix its modifiers in
             if !held.load(Ordering::Relaxed) {
@@ -234,17 +244,57 @@ fn session(app: &AppHandle, id: u64, held: &AtomicBool, stop: &AtomicBool, cance
     }
 }
 
+/// The sound of the last sentences, to look for the person's names in once more.
+struct Again<'a> {
+    app: &'a AppHandle,
+    languages: &'a [Language],
+    names: speaknib_words::Names,
+    lang: String,
+    audio: Vec<f32>,
+    /// Where `audio` starts in the dictation, in samples.
+    from: usize,
+}
+
+impl Again<'_> {
+    /// The words as text, with names spelled the person's way.
+    fn hear(&mut self, words: &[Word]) -> String {
+        let said = text(words);
+        let (Some(first), Some(last)) = (words.first(), words.last()) else { return said };
+        let at = |s: f32| ((s.max(0.0) * RATE as f32) as usize).saturating_sub(self.from).min(self.audio.len());
+        let (start, end) = (at(first.start - 0.4), at(last.end + 0.4));
+        let model = self.languages.iter().find(|l| l.lang == self.lang).and_then(|l| self.app.state::<App>().store.live(&l.model).ok());
+        let better = match model {
+            Some(m) => hearing::with_names(&said, &self.audio[start..end], &m, &self.lang, &self.names),
+            None => said,
+        };
+        // the next words come after these
+        let done = at(last.end - 0.4);
+        self.audio.drain(..done);
+        self.from += done;
+        better
+    }
+}
+
 struct Output {
     typist: Option<Typist>,
     waiting: String,
     all: String,
+    /// The full stop that the style left out. It is written only when another sentence follows.
+    stop: String,
     failed: Option<String>,
 }
 
 impl Output {
-    fn add(&mut self, t: &str) {
+    fn add(&mut self, t: &str, stop: String) {
         if t.is_empty() {
             return;
+        }
+        let before = std::mem::take(&mut self.stop);
+        self.waiting += &before;
+        self.all += &before;
+        // a snippet may have its own end
+        if t.ends_with(char::is_alphanumeric) {
+            self.stop = stop;
         }
         // sentences come one by one, without the space between them
         let gap = if self.all.is_empty() || !spaced(&self.all) { "" } else { " " };
@@ -294,4 +344,21 @@ fn show(app: &AppHandle) {
         let _ = w.set_position(PhysicalPosition::new(x, y));
     }
     let _ = w.show();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_stops_come_back_between_sentences() {
+        let mut out = Output { typist: None, waiting: String::new(), all: String::new(), stop: String::new(), failed: None };
+        out.add("See you", ".".into());
+        out.add("bye", ".".into());
+        assert_eq!(out.all, "See you. bye");
+        assert_eq!(out.waiting, out.all);
+        out.add("Thanks!", ".".into());
+        out.add("Zameel", String::new());
+        assert_eq!(out.all, "See you. bye. Thanks! Zameel");
+    }
 }

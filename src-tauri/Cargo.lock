@@ -3598,6 +3598,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "speaknib-words"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tinyasr",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4387,7 +4396,7 @@ version = "0.1.0"
 
 [[package]]
 name = "tinyasr-desktop"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "arboard",
  "cpal",
@@ -4397,6 +4406,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "speaknib-words",
  "symphonia",
  "tauri",
  "tauri-build",

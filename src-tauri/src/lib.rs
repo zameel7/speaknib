@@ -27,6 +27,7 @@ use audio::Source;
 use language::{Choice, Language};
 use history::{History, Summary, Transcript};
 use models::Store;
+use speaknib_words::memory::Memory;
 use speakers::Listener;
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -60,6 +61,8 @@ struct App {
     settings: Mutex<Settings>,
     store: Store,
     history: History,
+    /// The person's own words, snippets and style.
+    memory: Memory,
     dictation: dictation::Dictation,
     recorder: record::Recorder,
     /// The running file transcription.
@@ -648,6 +651,17 @@ fn copy_text(text: String) -> Result<(), String> {
     inject::copy(&text)
 }
 
+/// The person's own words, or how to write them.
+#[tauri::command(async)]
+fn read_memory(state: State<App>, name: String) -> String {
+    state.memory.read(&name)
+}
+
+#[tauri::command(async)]
+fn write_memory(state: State<App>, name: String, json: String) -> Result<(), String> {
+    state.memory.write(&name, &json)
+}
+
 /// Asks where to save, then writes. The page never names a path itself.
 #[tauri::command(async)]
 fn export(app: AppHandle, name: String, text: String) -> Result<bool, String> {
@@ -706,6 +720,7 @@ pub fn run() {
             app.manage(App {
                 store: Store::new(dir.join("models")),
                 history: History(dir.join("transcripts")),
+                memory: Memory::new(dir.join("words")),
                 dir,
                 settings: Mutex::new(settings),
                 dictation: Default::default(),
@@ -744,7 +759,7 @@ pub fn run() {
             status, set_language, set_shortcut, ask_typing_permission, download_model, remove_model,
             start_recording, stop_recording, transcribe_file, cancel_file, list_transcripts, get_transcript,
             delete_transcript, copy_text, export, finish_onboarding, start_mic_check, stop_mic_check, open_privacy_settings,
-            detect_language, forget_language, rename_speaker, set_dock, open_update
+            detect_language, forget_language, rename_speaker, set_dock, open_update, read_memory, write_memory
         ])
         .build(tauri::generate_context!())
         .expect("could not start")
