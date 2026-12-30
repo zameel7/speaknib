@@ -40,9 +40,9 @@ export function useStill() {
 
 type Words = { children: ReactNode; color?: string; style?: StyleProp<TextStyle>; lines?: number };
 
-export function Title({ children, color, size = 34, style }: Words & { size?: number }) {
+export function Title({ children, color, size = 34, style, lines }: Words & { size?: number }) {
   const c = useColors();
-  return <Text accessibilityRole="header" style={[font.serif, { fontSize: z(size), lineHeight: z(size * 1.12), letterSpacing: z(size * -0.015), color: color ?? c.ink }, style]}>{children}</Text>;
+  return <Text accessibilityRole="header" numberOfLines={lines} style={[font.serif, { fontSize: z(size), lineHeight: z(size * 1.12), letterSpacing: z(size * -0.015), color: color ?? c.ink }, style]}>{children}</Text>;
 }
 
 export function Body({ children, color, style, bold, lines }: Words & { bold?: boolean }) {
@@ -99,6 +99,22 @@ export function Field({ style, ...p }: TextInputProps) {
   return <TextInput placeholderTextColor={c.soft} selectionColor={AMBER} cursorColor={c.tick} {...p} style={[font.body, s.field, { color: c.ink, backgroundColor: c.card, borderColor: c.line }, style]} />;
 }
 
+/** On or off, with what it means under it. */
+export function Toggle(p: { label: string; hint?: string; on: boolean; onChange: (on: boolean) => void }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: p.on }} onPress={() => p.onChange(!p.on)} style={s.toggle}>
+      <View style={s.fill}>
+        <Body>{p.label}</Body>
+        {p.hint && <Body color={c.soft} style={s.smallText}>{p.hint}</Body>}
+      </View>
+      <View style={[s.switch, { backgroundColor: p.on ? SKY : c.sand, borderColor: p.on ? c.edge : c.soft, alignItems: p.on ? "flex-end" : "flex-start" }]}>
+        <View style={[s.knob, { backgroundColor: p.on ? INK : c.soft }]} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** 0 to 1. */
 export function Progress({ done, style }: { done: number; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
@@ -127,7 +143,7 @@ export function Point({ children }: { children: string }) {
   );
 }
 
-const ICONS = { back: "M15 4l-8 8 8 8", cross: "M6 6l12 12M18 6L6 18", settings: "M3 7.5h10M19 7.5h2M3 16.5h2M11 16.5h10" };
+const ICONS = { back: "M15 4l-8 8 8 8", cross: "M6 6l12 12M18 6L6 18", settings: "M3 7.5h10M19 7.5h2M3 16.5h2M11 16.5h10", plus: "M12 4v16M4 12h16", home: "M4 10.5v3M8 7v10M12 3.5v17M16 7v10M20 10.5v3", words: "M6 3h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2zM8.5 8.5h7M8.5 13h4.5", style: "M2.5 5h13M9 5v15M14 12h8M18 12v8", snippets: "M5 3l10.5 13M19 3L8.5 16M6 15.5a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4M18 15.5a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4" };
 
 export function IconKey(p: { icon: keyof typeof ICONS; label: string; onPress: () => void }) {
   const c = useColors();
@@ -170,6 +186,9 @@ export const s = sized({
   link: { minHeight: 48, justifyContent: "center", alignItems: "center", paddingHorizontal: 12 },
   card: { borderWidth: 1, borderRadius: 22, padding: 18 },
   field: { minHeight: 54, borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 13, fontSize: 17 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 48 },
+  switch: { width: 50, height: 30, borderRadius: 15, borderWidth: 1.5, padding: 4, justifyContent: "center" },
+  knob: { width: 19, height: 19, borderRadius: 10 },
   track: { height: 6, borderRadius: 3, overflow: "hidden" },
   bar: { height: 6, borderRadius: 3, backgroundColor: AMBER },
   point: { flexDirection: "row", gap: 12 },

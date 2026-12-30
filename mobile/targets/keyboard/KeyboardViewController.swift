@@ -182,8 +182,9 @@ final class KeyboardViewController: UIInputViewController {
       asked = nil
     }
     language.isHidden = shared.speaking.isEmpty || shared.phase != .ready
-    language.setTitle(shared.speaking.uppercased(), for: .normal)
-    language.accessibilityLabel = "Speaking \(Locale.current.localizedString(forIdentifier: shared.speaking) ?? shared.speaking). Tap for your next language"
+    let auto = shared.speaking == "auto"
+    language.setTitle(auto ? "Auto" : shared.speaking.uppercased(), for: .normal)
+    language.accessibilityLabel = auto ? "Hears which of your languages you speak. Tap to choose one" : "Speaking \(Locale.current.localizedString(forIdentifier: shared.speaking) ?? shared.speaking). Tap for your next language"
     switch shared.phase {
     case .off: show(.off, "To dictate, tap Start listening in Speaknib.")
     case .ready: show(.ready, shared.problem.isEmpty ? "Hold to talk, or tap" : shared.problem)

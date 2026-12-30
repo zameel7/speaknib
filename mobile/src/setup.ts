@@ -74,11 +74,19 @@ export function useSetup() {
     refresh();
   };
 
+  const detect = () => {
+    Speaknib.detect();
+    refresh();
+  };
+
   /** Makes these the person's languages, starting with the first. */
   const speak = async (choices: Choice[]) => {
     setError("");
+    const { auto, languages } = Speaknib.state();
     Speaknib.setLanguages(choices.map((l) => ({ model: l.model.file, lang: l.lang })));
     Speaknib.choose(choices[0].model.file, choices[0].lang);
+    // with a second language it starts detecting, until the person chooses one
+    if (auto || languages.length < 2) Speaknib.detect();
     refresh();
     setError(await download(choices));
   };
@@ -111,7 +119,7 @@ export function useSetup() {
   };
 
   const language = state.lang !== null && state.model !== null && state.downloaded.includes(state.model);
-  return { ...state, language, allowed, progress, error, choose, speak, allow, setWelcomed, listening: typeof state.session === "number", setListening: session };
+  return { ...state, language, allowed, progress, error, refresh, detect, choose, speak, allow, setWelcomed, listening: typeof state.session === "number", setListening: session };
 }
 
 export type Setup = ReturnType<typeof useSetup>;

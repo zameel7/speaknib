@@ -18,6 +18,7 @@ public class SpeaknibModule: Module {
       return [
         "button": keyboards.contains { $0.hasPrefix("\(Bundle.main.bundleIdentifier ?? "").") },
         "microphone": AVAudioSession.sharedInstance().recordPermission == .granted,
+        "auto": Store.auto,
         "model": Store.model,
         "lang": Store.lang,
         "downloaded": Store.downloaded(),
@@ -38,6 +39,21 @@ public class SpeaknibModule: Module {
       Store.choose(model, lang)
       DispatchQueue.main.async { Listener.shared.languagesChanged() }
     }
+
+    Function("detect") {
+      Store.detect()
+      DispatchQueue.main.async { Listener.shared.languagesChanged() }
+    }
+
+    Function("read") { (name: String) in Memory.read(name) }
+
+    Function("write") { (name: String, json: String) in try Memory.write(name, json) }
+
+    Function("copy") { (text: String) in UIPasteboard.general.string = text }
+
+    Function("forget") { (at: Double) in try Memory.forget(at) }
+
+    AsyncFunction("readContacts") { () async throws -> Int? in try await Memory.readContacts() }
 
     Function("setLanguages") { (all: [[String: String]]) in
       Store.languages = all.compactMap { it in it["model"].flatMap { model in it["lang"].map { "\(model)|\($0)" } } }

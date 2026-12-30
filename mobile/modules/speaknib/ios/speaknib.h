@@ -1,10 +1,20 @@
-// The Rust engine (mobile/engine/src/ios.rs). A handle is freed once, and used from one thread at a time.
+// The Rust engine (mobile/engine/src/ios.rs). A dictation is freed once, and used from one thread at a time.
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
-void *speaknib_load_model(const char *path);
-void speaknib_free_model(void *model);
-void *speaknib_start(const void *model, const char *lang);
+// what the app remembers is kept in dir
+void *speaknib_open(const char *dir);
+bool speaknib_warm(const void *engine, const char *path);
+// "words", "names", "settings", "said" and "stats", as JSON
+char *speaknib_read(const void *engine, const char *name);
+bool speaknib_write(const void *engine, const char *name, const char *json);
+bool speaknib_forget(const void *engine, uint64_t at);
+
+// among: [{"path","lang"}], the one spoken last first
+void *speaknib_start(const void *engine, const char *among);
 char *speaknib_push(void *dictation, const float *pcm, size_t n);
-char *speaknib_finish(void *dictation);
+// end: {"at","day"}; gives {"text","lang"}
+char *speaknib_finish(void *dictation, const char *end);
 void speaknib_free(void *dictation);
 void speaknib_free_text(char *text);

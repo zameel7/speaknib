@@ -13,7 +13,8 @@
     "android": {
       "package": "com.speaknib.www",
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CONTACTS"
       ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -85,6 +86,7 @@
       "supportsTablet": true,
       "buildNumber": "2",
       "infoPlist": {
+        "NSContactsUsageDescription": "Speaknib reads the names of your contacts, and nothing else, to spell them right. They stay on this device.",
         "NSMicrophoneUsageDescription": "Speaknib turns what you say into text, on this device. Nothing is sent anywhere.",
         "UIBackgroundModes": [
           "audio"

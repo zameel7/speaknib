@@ -15,7 +15,7 @@ struct Shared: Codable {
   var result = ""
   var finished = Date.distantPast
   var lang = ""
-  /// The language in use, for people who speak several. Empty for those who speak one.
+  /// The language in use, or "auto", for people who speak several. Empty for those who speak one.
   var speaking = ""
   /// Why the last dictation gave nothing.
   var problem = ""

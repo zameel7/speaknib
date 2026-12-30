@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import app from "../app.json";
 import Speaknib from "../modules/speaknib";
 import { Downloads } from "./Downloads";
+import { History } from "./History";
 import { Languages, megabytes, spoken } from "./Languages";
+import { useMemory } from "./memory";
 import { IOS, type Setup } from "./setup";
 import { sized } from "./size";
-import { BigKey, Body, Card, Field, IconKey, Label, s, SmallKey, Title, useColors } from "./ui";
+import { Styles } from "./Styles";
+import { BigKey, Body, Card, Field, Icon, IconKey, INK, Label, s, SKY, SmallKey, Title, Toggle, useColors } from "./ui";
 import { Wave } from "./Wave";
+import { Words } from "./Words";
 
-type Page = "home" | "settings" | "languages";
+const TABS = [["home", "Home"], ["words", "Dictionary"], ["style", "Style"], ["snippets", "Snippets"]] as const;
+type Page = (typeof TABS)[number][0] | "settings" | "languages";
 
 export function Home(p: Setup) {
   const c = useColors();
@@ -34,9 +39,22 @@ export function Home(p: Setup) {
   if (page === "languages") return <Choosing setup={p} back={back} />;
   return (
     <KeyboardAvoidingView behavior="padding" style={[s.fill, { backgroundColor: c.page }]}>
-      <ScrollView key={page} contentContainerStyle={[h.page, { paddingTop: inset.top + 22, paddingBottom: inset.bottom + 40 }]} keyboardShouldPersistTaps="handled">
-        {page === "home" ? <Main setup={p} settings={() => setPage("settings")} choose={choose} /> : <Settings setup={p} back={back} choose={choose} />}
+      <ScrollView key={page} style={s.fill} contentContainerStyle={[h.page, { paddingTop: inset.top + 22, paddingBottom: page === "settings" ? inset.bottom + 40 : 24 }]} keyboardShouldPersistTaps="handled">
+        {page === "home" && <Main setup={p} settings={() => setPage("settings")} choose={choose} />}
+        {(page === "words" || page === "snippets") && <Words snippets={page === "snippets"} />}
+        {page === "style" && <Styles />}
+        {page === "settings" && <Settings setup={p} back={back} choose={choose} />}
       </ScrollView>
+      {page !== "settings" && (
+        <View style={[h.tabs, { borderColor: c.line, paddingBottom: inset.bottom + 6 }]}>
+          {TABS.map(([id, name]) => (
+            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === page }} onPress={() => setPage(id)} style={h.tab}>
+              <View style={[h.pill, id === page && { backgroundColor: SKY }]}><Icon name={id} size={20} color={id === page ? INK : c.soft} /></View>
+              <Label color={id === page ? c.ink : c.soft} style={h.name}>{name}</Label>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -55,6 +73,8 @@ function Main({ setup: p, settings, choose }: { setup: Setup; settings: () => vo
         <Notice title="The microphone is off" text={IOS ? "Speaknib uses it only while you have listening turned on." : "Speaknib uses it only while you hold the voice button, or between two taps on it."} action={IOS ? "Continue" : "Allow it"} onPress={p.allow} />
       ) : !p.button ? (
         <ButtonOff />
+      ) : p.resting ? (
+        <Notice title="The voice button is hidden" text="It comes back by itself after 10 minutes." action="Bring it back" onPress={() => { Speaknib.rest(false); p.refresh(); }} />
       ) : !p.language ? (
         p.progress === null && <Notice title="No language yet" text="Choose the languages you speak. Each is a download of 30 to 40 MB, once. Then it works offline." action="Choose" onPress={choose} />
       ) : (
@@ -74,14 +94,18 @@ function Main({ setup: p, settings, choose }: { setup: Setup; settings: () => vo
       {mine.length > 1 && (
         <Card>
           <Label>speaking now</Label>
-          <View style={[s.chips, h.under]}>{mine.map((l) => <SmallKey key={l.lang} label={l.name} on={l.lang === p.lang} onPress={() => p.choose(l)} />)}</View>
-          <Body color={c.soft} style={[s.smallText, h.under]}>{IOS ? "The letters next to the keyboard's yellow button switch language too." : "The letters next to the yellow button switch language too."}</Body>
+          <View style={[s.chips, h.under]}>
+            <SmallKey label="Any of them" on={p.auto} onPress={p.detect} />
+            {mine.map((l) => <SmallKey key={l.lang} label={l.name} on={!p.auto && l.lang === p.lang} onPress={() => p.choose(l)} />)}
+          </View>
+          <Body color={c.soft} style={[s.smallText, h.under]}>{p.auto ? "Speaknib hears which one you speak. If it gets short sentences wrong, choose one." : "The letters next to the yellow button switch language too."}</Body>
         </Card>
       )}
       <Card>
         <Label>try it here</Label>
         <Field multiline placeholder={IOS ? "Tap here, then choose the Speaknib keyboard" : "Tap here, then hold the yellow button"} style={h.try} />
       </Card>
+      <History />
     </>
   );
 }
@@ -104,7 +128,7 @@ function ButtonOff() {
     <>
       <Notice
         title="The voice button is off"
-        text="Speaknib uses Android's accessibility access to see when a keyboard is open, to read the text next to your cursor, and to type your words there. It is not used in password boxes. Nothing it sees is saved or sent anywhere."
+        text="Speaknib uses Android's accessibility access to see when a keyboard is open, to read the text next to your cursor, to type your words there, and to see which app you are in, so that it writes in the style you chose for it. It is not used in password boxes. Nothing it sees is saved or sent anywhere."
         action="Agree and open settings"
         onPress={() => Speaknib.openButtonSettings()}
       />
@@ -121,6 +145,12 @@ function ButtonOff() {
 
 function Settings({ setup: p, back, choose }: { setup: Setup; back: () => void; choose: () => void }) {
   const c = useColors();
+  const [settings, change] = useMemory("settings");
+  const button = (size: number, opacity: number) => {
+    Speaknib.setButton(size, opacity);
+    p.refresh();
+  };
+  const near = (a: number | undefined, b: number) => Math.abs((a ?? 1) - b) < 0.01;
   return (
     <>
       <View style={[s.row, h.settings]}>
@@ -145,14 +175,26 @@ function Settings({ setup: p, back, choose }: { setup: Setup; back: () => void; 
           <SmallKey label="Open settings" onPress={() => Speaknib.openButtonSettings()} />
           {!IOS && <SmallKey label="App info" onPress={() => Speaknib.openAppInfo()} />}
         </View>
-        {!IOS && <Body color={c.soft} style={[s.smallText, h.under]}>Drag the yellow button to move it.</Body>}
+      </Card>
+      {!IOS && (
+        <Card>
+          <Label>size of the button</Label>
+          <View style={[s.chips, h.under]}>{([["Small", 0.78], ["Medium", 0.9], ["Large", 1], ["Larger", 1.2]] as const).map(([name, v]) => <SmallKey key={name} label={name} on={near(p.size, v)} onPress={() => button(v, p.opacity ?? 1)} />)}</View>
+          <Label style={h.next}>see-through while you type</Label>
+          <View style={[s.chips, h.under]}>{([["No", 1], ["A little", 0.7], ["A lot", 0.4]] as const).map(([name, v]) => <SmallKey key={name} label={name} on={near(p.opacity, v)} onPress={() => button(p.size ?? 1, v)} />)}</View>
+          <Body color={c.soft} style={[s.smallText, h.under]}>Drag the button to move it, or to the top of the screen to hide it for 10 minutes.</Body>
+          <View style={[s.chips, h.under]}><SmallKey label={p.resting ? "Bring it back" : "Hide it for 10 minutes"} onPress={() => { Speaknib.rest(!p.resting); p.refresh(); }} /></View>
+        </Card>
+      )}
+      <Card>
+        <Toggle label="Keep a history" hint="What you dictate and how much, on the home page. Only on this device. Turning it off deletes it." on={settings.keep} onChange={(keep) => change({ ...settings, keep })} />
       </Card>
       <Card>
         <Label>privacy</Label>
-        <Body style={[s.smallText, h.under]}>Your voice and your words stay on this device. There is no login and there are no servers. Speaknib goes online only to download a language from Hugging Face.</Body>
+        <Body style={[s.smallText, h.under]}>Your voice, your words and your names stay on this device. There is no login and there are no servers. Speaknib goes online only to download a language from Hugging Face.</Body>
       </Card>
       <View style={s.chips}><SmallKey label="Show the welcome again" onPress={() => p.setWelcomed(false)} /></View>
-      <Body color={c.soft} style={s.smallText}>{`Speaknib ${app.expo.version}. Free and open source, Apache 2.0. Speech engine: tinyasr. Design: Rabeeh T A.`}</Body>
+      <Body color={c.soft} style={s.smallText}>{`Speaknib ${app.expo.version}. Free and open source, Apache 2.0. Speech engine: tinyasr. With ideas, design and code by Rabeeh T A.`}</Body>
     </>
   );
 }
@@ -168,7 +210,7 @@ function Choosing({ setup: p, back }: { setup: Setup; back: () => void }) {
           <IconKey icon="back" label="Back" onPress={back} />
           <Title>Languages</Title>
         </View>
-        <Body color={c.soft} style={h.lead}>With several, you switch between them with the letters next to the yellow button.</Body>
+        <Body color={c.soft} style={h.lead}>With several, Speaknib hears which one you speak.</Body>
         <Languages
           chosen={chosen}
           downloaded={p.downloaded}
@@ -197,6 +239,11 @@ const h = sized({
   notice: { gap: 4 },
   help: { gap: 12, alignItems: "flex-start", paddingHorizontal: 4, paddingBottom: 4 },
   under: { marginTop: 10 },
+  next: { marginTop: 16 },
+  tabs: { flexDirection: "row", borderTopWidth: 1, paddingTop: 8, width: "100%", maxWidth: 560, alignSelf: "center" },
+  tab: { flex: 1, alignItems: "center", gap: 2, minHeight: 50 },
+  pill: { borderRadius: 16, paddingHorizontal: 18, paddingVertical: 6 },
+  name: { fontSize: 12, lineHeight: 17 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 },
   try: { minHeight: 104, borderWidth: 0, paddingHorizontal: 0, paddingBottom: 0, textAlignVertical: "top", lineHeight: 24 },
 });

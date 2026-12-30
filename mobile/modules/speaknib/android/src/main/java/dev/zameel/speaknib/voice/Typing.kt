@@ -7,12 +7,27 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inputmethod.EditorInfo
 
 /** Written without spaces between words. */
 private val UNSPACED = setOf("zh", "ja", "yue", "th", "lo", "my", "km")
 
 private fun AccessibilityService.box(): AccessibilityNodeInfo? =
   findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+
+/** What the engine wants to know about the box with the cursor: which app it is in, whether it is for searching, and whether it asks keyboards to remember nothing. */
+internal class Place(val app: String, val search: Boolean, val private: Boolean)
+
+internal fun AccessibilityService.place(): Place {
+  val info = if (Build.VERSION.SDK_INT >= 33) inputMethod?.currentInputEditorInfo else null
+  val app = info?.packageName ?: findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.packageName?.toString() ?: ""
+  if (info == null) return Place(app, search = false, private = false)
+  val kind = info.inputType and InputType.TYPE_MASK_VARIATION
+  val text = info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
+  val search = info.imeOptions and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH ||
+    text && (kind == InputType.TYPE_TEXT_VARIATION_URI || kind == InputType.TYPE_TEXT_VARIATION_FILTER)
+  return Place(app, search, info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
+}
 
 /** Whether the cursor is in a password box. The voice button stays away from those. */
 internal fun AccessibilityService.inPassword(): Boolean {

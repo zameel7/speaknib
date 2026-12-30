@@ -80,7 +80,7 @@ export function Welcome(p: Setup & { /** Asked for in the settings. */ again: bo
           {step === "language" && (
             <>
               <Title>What will you speak?</Title>
-              <Body color={c.soft} style={w.lead}>Choose every language you speak. They download once, then work without internet.</Body>
+              <Body color={c.soft} style={w.lead}>Choose every language you speak, and Speaknib hears which one it is. They download once, then work without internet.</Body>
               <Languages
                 chosen={chosen}
                 downloaded={p.downloaded}
@@ -229,7 +229,7 @@ function VoiceButton({ on, next }: { on: boolean; next: () => void }) {
         <Label style={w.why}>what this access is for</Label>
         <View style={w.points}>
           <Point>Speaknib uses Android’s accessibility access to see when a keyboard is open, so that the button can stand above it.</Point>
-          <Point>It reads the text next to your cursor, only to put your words there.</Point>
+          <Point>It reads the text next to your cursor, only to put your words there, and which app you are in, only to write in the style you chose for it.</Point>
           <Point>It isn’t used in password boxes. Nothing it sees is saved or sent anywhere.</Point>
         </View>
         {newer && !help && <Link label="Android says it's restricted?" onPress={() => setHelp(true)} />}

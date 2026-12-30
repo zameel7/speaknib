@@ -6,8 +6,10 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.SystemClock
 import android.util.Log
+import java.util.TimeZone
 import kotlin.concurrent.thread
 import kotlin.math.abs
+import org.json.JSONObject
 
 private const val RATE = 16_000
 
@@ -16,14 +18,14 @@ private const val TAIL_MS = 250L
 
 /** One dictation, from tap to text, on its own thread. The callbacks come on that thread. */
 internal class Dictation(
-  private val models: ModelCache,
-  private val path: String,
-  private val lang: String,
+  private val engine: Long,
+  private val among: String,
+  private val place: Place,
   private val heard: (text: String, level: Float) -> Unit,
   private val done: (Result) -> Unit,
 ) {
   sealed interface Result {
-    class Text(val text: String) : Result
+    class Text(val text: String, val lang: String) : Result
     class Failed(val why: String?) : Result
     data object Silent : Result
     data object Cancelled : Result
@@ -54,7 +56,7 @@ internal class Dictation(
     try {
       check(mic.state == AudioRecord.STATE_INITIALIZED) { "The microphone could not be opened." }
       mic.startRecording()
-      session = models.start(path, lang)
+      session = Engine.start(engine, among)
       val buf = FloatArray(RATE / 10)
       var peak = 0f
       var samples = 0L
@@ -75,36 +77,16 @@ internal class Dictation(
       // a microphone always has some noise: exact zeros mean the system withheld it
       if (peak == 0f) return Result.Silent
       val from = SystemClock.elapsedRealtime()
-      val text = Engine.finish(session)
+      val now = System.currentTimeMillis()
+      val day = Math.floorDiv(now + TimeZone.getDefault().getOffset(now), 86_400_000L)
+      val end = JSONObject().put("app", place.app).put("search", place.search).put("private", place.private).put("at", now).put("day", day)
+      val said = JSONObject(Engine.finish(session, end.toString()))
       // times only, never what was said
       Log.i("Speaknib", "audio ${samples * 1000 / RATE} ms, recognized in $busy ms, finished in ${SystemClock.elapsedRealtime() - from} ms")
-      return if (cancelled) Result.Cancelled else Result.Text(text.trim())
+      return if (cancelled) Result.Cancelled else Result.Text(said.getString("text"), said.getString("lang"))
     } finally {
       mic.release()
       if (session != 0L) Engine.free(session)
     }
-  }
-}
-
-/** Keeps the last model loaded, so that only the first tap waits for it. */
-internal class ModelCache {
-  private var path: String? = null
-  private var model = 0L
-
-  @Synchronized
-  fun start(path: String, lang: String): Long {
-    if (path != this.path) {
-      clear()
-      model = Engine.loadModel(path)
-      this.path = path
-    }
-    return Engine.start(model, lang)
-  }
-
-  @Synchronized
-  fun clear() {
-    if (model != 0L) Engine.freeModel(model)
-    model = 0L
-    path = null
   }
 }

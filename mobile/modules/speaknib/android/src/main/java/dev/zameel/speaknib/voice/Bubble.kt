@@ -40,7 +40,7 @@ private const val HOLD = 260L
  * listening, the voice is drawn next to it and the words stand above. The look is from Rabeeh T A's Speaknib for Android.
  */
 @SuppressLint("ViewConstructor")
-internal class Bubble(context: Context, private val actions: Actions) : LinearLayout(context) {
+internal class Bubble(context: Context, private val size: Float, private val solid: Float, private val actions: Actions) : LinearLayout(context) {
   interface Actions {
     fun tap()
     fun hold()
@@ -53,18 +53,18 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
 
   enum class State { Idle, Holding, Listening, Finishing }
 
-  private val dp = resources.displayMetrics.density
+  private val dp = resources.displayMetrics.density * size
   @Suppress("DEPRECATION") // its replacement needs Android 12
   private val motor = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator?
 
   private val words = TextView(context).apply {
     setTextColor(INK)
-    textSize = 15f
+    textSize = 15f * size
     setLines(2)
   }
   private val heading = TextView(context).apply {
     setTextColor(SOFT)
-    textSize = 12f
+    textSize = 12f * size
     typeface = Typeface.MONOSPACE
   }
   private val card = LinearLayout(context).apply {
@@ -98,7 +98,7 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
   /** The language in use, for people who speak several: a tap goes to the next one. */
   private val language = TextView(context).apply {
     setTextColor(INK)
-    textSize = 14f
+    textSize = 14f * size
     typeface = Typeface.DEFAULT_BOLD
     gravity = Gravity.CENTER
     minWidth = px(48)
@@ -165,16 +165,17 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
     main.background = Slab(dp, if (next == State.Holding) AMBER_HELD else if (check) WHITE else AMBER, if (check) ROUND else 17f)
     main.contentDescription = context.getString(if (open) R.string.speaknib_stop else R.string.speaknib_start)
     main.isEnabled = next != State.Finishing
+    alpha = if (open) 1f else solid
     main.alpha = if (next == State.Finishing) 0.6f else 1f
   }
 
-  /** Null when there is only one language, which needs no button. */
+  /** A language, or [AUTO]. Null when there is only one language, which needs no button. */
   fun speak(code: String?) {
     this.code = code
     language.visibility = if (code != null && !open) VISIBLE else GONE
     if (code == null) return
-    language.text = code.uppercase(Locale.ROOT)
-    language.contentDescription = context.getString(R.string.speaknib_language, Locale.forLanguageTag(code).displayName)
+    language.text = if (code == AUTO) context.getString(R.string.speaknib_auto) else code.uppercase(Locale.ROOT)
+    language.contentDescription = if (code == AUTO) context.getString(R.string.speaknib_detecting) else context.getString(R.string.speaknib_language, Locale.forLanguageTag(code).displayName)
   }
 
   fun hear(text: String, level: Float) {
@@ -304,6 +305,7 @@ internal class Bubble(context: Context, private val actions: Actions) : LinearLa
     const val HEIGHT = 56
     /** In dp: as wide as it gets, while listening. */
     const val OPEN = 250
+    const val AUTO = "auto"
     private const val DROP = 3
     private const val ROUND = 99f
   }

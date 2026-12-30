@@ -1,6 +1,8 @@
 package dev.zameel.speaknib.voice
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -9,13 +11,36 @@ import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
+private const val REST_MS = 10 * 60_000L
+
 /** The downloaded languages and the chosen one. On disk, because the voice button works while the app is closed. */
 internal class Store(context: Context) {
   private val dir = File(context.noBackupFilesDir, "models")
   val prefs = context.getSharedPreferences("speaknib", Context.MODE_PRIVATE)!!
 
+  /** The language to listen for, or when detecting, the one spoken last. */
   val model get() = prefs.getString("model", null)
   val lang get() = prefs.getString("lang", null)
+
+  /** Listen for whichever of the person's languages is spoken. */
+  val auto get() = prefs.getBoolean("auto", true) && ready().size > 1
+
+  fun detect() = prefs.edit().putBoolean("auto", true).apply()
+
+  /** Detecting found this one. */
+  fun spoke(lang: String) {
+    val (model, code) = ready().firstOrNull { it.second == lang } ?: return
+    prefs.edit().putString("model", model).putString("lang", code).apply()
+  }
+
+  /** What to listen for, for the engine. Null: nothing is downloaded. */
+  fun among(): String? {
+    val now = this.model to this.lang
+    val all = ready()
+    val listen = if (auto) all.sortedByDescending { it == now } else all.filter { it == now }
+    if (listen.isEmpty()) return null
+    return JSONArray(listen.map { (model, lang) -> JSONObject().put("path", file(model).path).put("lang", lang) }).toString()
+  }
 
   fun file(name: String): File {
     require(Regex("[a-z-]+\\.tzf").matches(name)) { "Unknown model: $name" }
@@ -32,7 +57,7 @@ internal class Store(context: Context) {
 
   fun choose(model: String, lang: String) {
     if (model to lang !in languages) languages = languages + (model to lang)
-    prefs.edit().putString("model", model).putString("lang", lang).apply()
+    prefs.edit().putString("model", model).putString("lang", lang).putBoolean("auto", false).apply()
   }
 
   /** The languages that the button can switch between. */
@@ -41,9 +66,26 @@ internal class Store(context: Context) {
   fun next() {
     val all = ready()
     if (all.isEmpty()) return
-    val (model, lang) = all[(all.indexOf(this.model to this.lang) + 1) % all.size]
+    // after the last one comes detecting
+    val at = if (auto) 0 else all.indexOf(this.model to this.lang) + 1
+    if (at == all.size) return detect()
+    val (model, lang) = all[at]
     choose(model, lang)
   }
+
+  /** How large the voice button is, 1 as drawn. */
+  val size get() = prefs.getFloat("size", 1f)
+
+  /** How solid it is while nobody talks. */
+  val opacity get() = prefs.getFloat("opacity", 1f)
+
+  fun setButton(size: Float, opacity: Float) = prefs.edit().putFloat("size", size.coerceIn(0.6f, 1.4f)).putFloat("opacity", opacity.coerceIn(0.3f, 1f)).apply()
+
+  /** The button stays away until then, in ms since 1970. */
+  val restUntil get() = prefs.getLong("restUntil", 0)
+  val resting get() = System.currentTimeMillis().let { restUntil > it && restUntil <= it + REST_MS }
+
+  fun rest(on: Boolean) = prefs.edit().putLong("restUntil", if (on) System.currentTimeMillis() + REST_MS else 0).apply()
 
   /** Writes to a temporary file first, so a broken download never stays under the real name. */
   fun download(name: String, url: String, size: Long, sha256: String, progress: (Float) -> Unit) {

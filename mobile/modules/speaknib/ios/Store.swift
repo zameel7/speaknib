@@ -11,6 +11,7 @@ struct Problem: LocalizedError {
 enum Store {
   private static let defaults = UserDefaults.standard
 
+  /// The language to listen for, or when detecting, the one spoken last.
   static var model: String? { defaults.string(forKey: "model") }
   static var lang: String? { defaults.string(forKey: "lang") }
   static var welcomed: Bool {
@@ -49,11 +50,36 @@ enum Store {
     return languages.filter { it in files.contains { it.hasPrefix("\($0)|") } }
   }
 
+  /// Listen for whichever of the person's languages is spoken.
+  static var auto: Bool { defaults.object(forKey: "auto") as? Bool ?? true && ready().count > 1 }
+
+  static func detect() { defaults.set(true, forKey: "auto") }
+
+  /// Detecting found this one.
+  static func spoke(_ lang: String) {
+    guard let it = ready().map({ $0.split(separator: "|").map(String.init) }).first(where: { $0.last == lang }) else { return }
+    defaults.set(it[0], forKey: "model")
+    defaults.set(lang, forKey: "lang")
+  }
+
+  /// What to listen for, for the engine: the one spoken last first.
+  static func among() -> [[String: String]] {
+    let now = "\(model ?? "")|\(lang ?? "")"
+    let all = ready()
+    let listen = auto ? all.filter { $0 == now } + all.filter { $0 != now } : all.filter { $0 == now }
+    return listen.compactMap { it in
+      let parts = it.split(separator: "|").map(String.init)
+      return (try? file(parts[0]).path).map { ["path": $0, "lang": parts[1]] }
+    }
+  }
+
   static func next() {
     let all = ready()
     guard !all.isEmpty else { return }
-    let now = all.firstIndex(of: "\(model ?? "")|\(lang ?? "")") ?? -1
-    let to = all[(now + 1) % all.count].split(separator: "|").map(String.init)
+    // after the last one comes detecting
+    let at = auto ? 0 : (all.firstIndex(of: "\(model ?? "")|\(lang ?? "")") ?? -1) + 1
+    if at == all.count { return detect() }
+    let to = all[at].split(separator: "|").map(String.init)
     choose(to[0], to[1])
   }
 
@@ -61,6 +87,7 @@ enum Store {
     if !languages.contains("\(model)|\(lang)") { languages.append("\(model)|\(lang)") }
     defaults.set(model, forKey: "model")
     defaults.set(lang, forKey: "lang")
+    defaults.set(false, forKey: "auto")
   }
 
   static func download(_ name: String, from url: URL, size: Int, sha256: String, progress: @escaping (Double) -> Void) async throws {

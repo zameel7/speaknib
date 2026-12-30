@@ -3,6 +3,7 @@ package dev.zameel.speaknib.voice
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.graphics.Rect
@@ -23,7 +24,6 @@ import android.widget.Toast
  */
 class BubbleService : AccessibilityService(), Bubble.Actions {
   private val ui = Handler(Looper.getMainLooper())
-  private val models = ModelCache()
   private lateinit var store: Store
   private lateinit var manager: WindowManager
   private lateinit var bubble: Bubble
@@ -38,10 +38,24 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
 
   private val refresh = Runnable { refresh() }
 
+  /** From the settings of the app. Kept here: Android holds listeners weakly. */
+  private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+    if (key == "size" || key == "opacity") ui.post { redraw() }
+    if (key == "restUntil" || key == "auto" || key == "languages") later()
+  }
+
+  private fun redraw() {
+    if (gone || dictation != null) return
+    hide()
+    bubble = Bubble(this, store.size, store.opacity, this)
+    later()
+  }
+
   override fun onServiceConnected() {
     store = Store(this)
     manager = getSystemService(WindowManager::class.java)
-    bubble = Bubble(this, this)
+    bubble = Bubble(this, store.size, store.opacity, this)
+    store.prefs.registerOnSharedPreferenceChangeListener(changes)
     right = store.prefs.getInt("right", px(12))
     // clear of the send button that chat apps have right above the keyboard
     above = store.prefs.getInt("above", px(76))
@@ -73,14 +87,14 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
     val area = Rect().also { keyboard?.getBoundsInScreen(it) }
     if (!area.isEmpty) keyboardTop = area.top
     // while listening it stays, even when the keyboard closes
-    if (dictation != null || (!area.isEmpty && !inPassword())) show() else hide()
+    if (dictation != null || (!area.isEmpty && !store.resting && !inPassword())) show() else hide()
   }
 
   private fun show() {
-    bubble.speak(store.lang.takeIf { store.ready().size > 1 })
-    place.x = right.coerceIn(0, maxOf(0, resources.displayMetrics.widthPixels - px(if (bubble.open) Bubble.OPEN else Bubble.HEIGHT)))
+    bubble.speak(if (store.auto) Bubble.AUTO else store.lang.takeIf { store.ready().size > 1 })
+    place.x = right.coerceIn(0, maxOf(0, resources.displayMetrics.widthPixels - size(if (bubble.open) Bubble.OPEN else Bubble.HEIGHT)))
     // the words come above the button, which stays where it is
-    place.y = (keyboardTop - px(Bubble.HEIGHT) - above).coerceIn(bubble.extra, maxOf(bubble.extra, resources.displayMetrics.heightPixels - px(Bubble.HEIGHT))) - bubble.extra
+    place.y = (keyboardTop - size(Bubble.HEIGHT) - above).coerceIn(bubble.extra, maxOf(bubble.extra, resources.displayMetrics.heightPixels - size(Bubble.HEIGHT))) - bubble.extra
     if (shown) manager.updateViewLayout(bubble, place) else manager.addView(bubble, place)
     shown = true
   }
@@ -109,18 +123,17 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
   }
 
   private fun begin(state: Bubble.State) {
-    val lang = store.lang
-    val model = store.model?.let(store::file)?.takeIf { it.isFile }
-    if (lang == null || model == null || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+    val among = store.among()
+    if (among == null || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
       say(R.string.speaknib_setup)
       packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
       return
     }
     look(state)
     dictation = Dictation(
-      models, model.path, lang,
+      Engine.of(this), among, place(),
       heard = { text, level -> ui.post { if (dictation != null) bubble.hear(text, level) } },
-      done = { result -> ui.post { finished(result, lang) } },
+      done = { result -> ui.post { finished(result) } },
     )
   }
 
@@ -133,13 +146,16 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
     dictation?.cancel()
   }
 
-  private fun finished(result: Dictation.Result, lang: String) {
+  private fun finished(result: Dictation.Result) {
     dictation = null
     // the service may have been turned off meanwhile
     if (!::bubble.isInitialized || gone) return
     look(Bubble.State.Idle)
     when (result) {
-      is Dictation.Result.Text -> if (result.text.isEmpty()) say(R.string.speaknib_nothing) else if (!type(result.text, lang)) say(R.string.speaknib_copied)
+      is Dictation.Result.Text -> {
+        if (result.text.isNotEmpty() && store.auto) store.spoke(result.lang)
+        if (result.text.isEmpty()) say(R.string.speaknib_nothing) else if (!type(result.text, result.lang)) say(R.string.speaknib_copied)
+      }
       is Dictation.Result.Failed -> Toast.makeText(this, result.why ?: getString(R.string.speaknib_silent), Toast.LENGTH_LONG).show()
       Dictation.Result.Silent -> say(R.string.speaknib_silent)
       Dictation.Result.Cancelled -> Unit
@@ -149,28 +165,44 @@ class BubbleService : AccessibilityService(), Bubble.Actions {
 
   override fun drag(dx: Float, dy: Float) {
     right = place.x - dx.toInt()
-    above = keyboardTop - px(Bubble.HEIGHT) - (place.y + bubble.extra + dy.toInt())
+    above = keyboardTop - size(Bubble.HEIGHT) - (place.y + bubble.extra + dy.toInt())
     show()
   }
 
   override fun dropped() {
+    // to the top of the screen: out of the way for a while
+    if (dictation == null && place.y < px(48)) {
+      right = store.prefs.getInt("right", px(12))
+      above = store.prefs.getInt("above", px(76))
+      store.rest(true)
+      return say(R.string.speaknib_resting)
+    }
     right = place.x
-    above = keyboardTop - px(Bubble.HEIGHT) - place.y - bubble.extra
+    above = keyboardTop - size(Bubble.HEIGHT) - place.y - bubble.extra
     store.prefs.edit().putInt("right", right).putInt("above", above).apply()
   }
 
   private var gone = false
+
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    if (level >= TRIM_MEMORY_BACKGROUND && dictation == null) Engine.rest(Engine.of(this))
+  }
 
   override fun onDestroy() {
     gone = true
     ui.removeCallbacks(refresh)
     dictation?.cancel()
     if (::manager.isInitialized) hide()
-    models.clear()
+    if (::store.isInitialized) store.prefs.unregisterOnSharedPreferenceChangeListener(changes)
+    Engine.rest(Engine.of(this))
     super.onDestroy()
   }
 
   private fun say(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
   private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
+
+  /** A length of the button, which can be larger or smaller. */
+  private fun size(dp: Int) = (dp * resources.displayMetrics.density * store.size).toInt()
 }

@@ -18,8 +18,6 @@ final class Listener {
   private let engine = AVAudioEngine()
   /// Recognition, and everything below it, happens here.
   private let work = DispatchQueue(label: "dictation", qos: .userInitiated)
-  private var model: UnsafeMutableRawPointer?
-  private var modelPath = ""
   private var dictation: UnsafeMutableRawPointer?
   private var waiting: [Float] = []
 
@@ -96,17 +94,17 @@ final class Listener {
       self.waiting += pcm
       // a tenth of a second at a time is often enough
       guard self.waiting.count >= 1600 else { return }
-      let text = take(speaknib_push(dictation, self.waiting, self.waiting.count))
+      let text = Memory.take(speaknib_push(dictation, self.waiting, self.waiting.count))
       self.waiting = []
       DispatchQueue.main.async { if self.state.phase == .listening, self.state.text != text { self.update { $0.text = text } } }
     }
   }
 
-  /// Tells the keyboard which language is on, and has its model ready for the next dictation.
+  /// Tells the keyboard which language is on ("auto": whichever is spoken), and has its model ready for the next dictation.
   func languagesChanged() {
-    let speaking = Store.ready().count > 1 ? Store.lang ?? "" : ""
+    let speaking = Store.auto ? "auto" : Store.ready().count > 1 ? Store.lang ?? "" : ""
     if speaking != state.speaking { update { $0.speaking = speaking } }
-    if until != nil, let (path, _) = chosen() { work.async { if self.dictation == nil { _ = self.load(path) } } }
+    if until != nil, let path = Store.among().first?["path"] { work.async { _ = speaknib_warm(Memory.engine, path) } }
   }
 
   private func nextLanguage() {
@@ -125,7 +123,8 @@ final class Listener {
   }
 
   private func begin() {
-    guard let (path, lang) = chosen() else {
+    let among = Store.among()
+    guard !among.isEmpty, let json = try? JSONEncoder().encode(among) else {
       update { $0.problem = "Choose a language in Speaknib first." }
       return
     }
@@ -134,10 +133,9 @@ final class Listener {
       $0.phase = .listening
       $0.text = ""
       $0.problem = ""
-      $0.lang = lang
     }
     work.async {
-      if let model = self.load(path) { self.dictation = speaknib_start(model, lang) }
+      self.dictation = speaknib_start(Memory.engine, String(decoding: json, as: UTF8.self))
       if self.dictation == nil {
         DispatchQueue.main.async {
           self.update {
@@ -154,15 +152,21 @@ final class Listener {
     // people tap on their last syllable
     work.asyncAfter(deadline: .now() + 0.25) {
       guard let dictation = self.dictation else { return }
-      if !self.waiting.isEmpty { _ = take(speaknib_push(dictation, self.waiting, self.waiting.count)) }
-      let text = take(speaknib_finish(dictation)).trimmingCharacters(in: .whitespacesAndNewlines)
+      if !self.waiting.isEmpty { _ = Memory.take(speaknib_push(dictation, self.waiting, self.waiting.count)) }
+      let now = Date()
+      let day = Int(((now.timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT(for: now))) / 86_400).rounded(.down))
+      let end = "{\"at\":\(Int(now.timeIntervalSince1970 * 1000)),\"day\":\(day)}"
+      let said = (try? JSONDecoder().decode([String: String].self, from: Data(Memory.take(speaknib_finish(dictation, end)).utf8))) ?? [:]
+      let (text, lang) = (said["text"] ?? "", said["lang"] ?? "")
       self.drop()
       DispatchQueue.main.async {
         guard self.state.phase == .finishing else { return }
         self.extend()
+        if !text.isEmpty, Store.auto { Store.spoke(lang) }
         self.update {
           $0.phase = .ready
           $0.text = ""
+          $0.lang = lang
           if text.isEmpty {
             $0.problem = "No speech heard."
           } else {
@@ -195,20 +199,6 @@ final class Listener {
     waiting = []
   }
 
-  private func load(_ path: String) -> UnsafeMutableRawPointer? {
-    if path != modelPath || model == nil {
-      if let model { speaknib_free_model(model) }
-      model = speaknib_load_model(path)
-      modelPath = path
-    }
-    return model
-  }
-
-  private func chosen() -> (String, String)? {
-    guard let name = Store.model, let lang = Store.lang, let path = try? Store.file(name).path, FileManager.default.fileExists(atPath: path) else { return nil }
-    return (path, lang)
-  }
-
   private func extend() {
     until = Date().addingTimeInterval(Listener.idle)
     end?.invalidate()
@@ -220,10 +210,4 @@ final class Listener {
     change(&state)
     state.write()
   }
-}
-
-private func take(_ text: UnsafeMutablePointer<CChar>?) -> String {
-  guard let text else { return "" }
-  defer { speaknib_free_text(text) }
-  return String(cString: text)
 }
