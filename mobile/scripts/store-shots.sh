@@ -17,7 +17,7 @@ if [ $kind = play ]; then
   shot 1 6-keyboard "Talk instead of typing" sky & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "Speak your language" sky & wait
   shot 4 7-home "Works without internet" ink & shot 5 8-settings "Your voice stays on your phone" white & wait
 else
-  shot 1 6-typing "Talk instead of typing" sky & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "Speak your language" sky & wait
-  shot 4 1-hello "No login, no servers" ink & shot 5 4-microphone "It works offline, on your device" white & wait
+  # the simulator can't show our keyboard, so these are the screens that say most
+  shot 1 1-hello "Talk instead of typing" ink & shot 2 2-how "Hold, talk, let go" white & shot 3 3-language "Speak your language" sky & wait
 fi
 ls "screenshots/$kind"
