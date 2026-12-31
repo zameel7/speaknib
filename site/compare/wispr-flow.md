@@ -5,22 +5,22 @@ h1: Speaknib or Wispr Flow?
 short: Speaknib or Wispr Flow
 description: Wispr Flow polishes your words in the cloud, from $12 a month billed yearly. Speaknib types what you say, offline and free. Which one suits you?
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
-Both let you hold a key, talk, and see text appear in any app. The difference is what happens in between. Wispr Flow sends your speech to its servers and tidies up your words. Speaknib turns speech into text on your computer and types it as you said it.
+Both let you hold a key, talk, and see text appear in any app. The difference is what happens in between. Wispr Flow sends your speech to its servers and tidies up your words. Speaknib turns speech into text on your own device and types it as you said it.
 
-**Choose Wispr Flow** if you want your rambling turned into finished prose, or you want the same app on your phone.
+**Choose Wispr Flow** if you want your rambling turned into finished prose, or you need it on your phone today. Speaknib's phone apps are [coming soon](/#phones).
 
-**Choose Speaknib** if your voice has to stay on your computer, you want to work offline, or you don't want another subscription.
+**Choose Speaknib** if your voice has to stay on your device, you want to work offline, or you don't want another subscription.
 
 ## Side by side
 
 | | Speaknib | Wispr Flow |
 |---|---|---|
 | Price | Free | [Free with a weekly word limit; Pro $15 a month, or $12 a month paid yearly](https://wisprflow.ai/pricing) |
-| Where speech is processed | On your computer | ["Always" in the cloud](https://wisprflow.ai/data-controls) |
+| Where speech is processed | On your device | ["Always" in the cloud](https://wisprflow.ai/data-controls) |
 | Removes filler words, formats text | No | [Yes](https://wisprflow.ai/) |
-| Platforms | Mac (Apple silicon), Windows, Linux | [Mac, Windows, Linux, iPhone, iPad, Android](https://wisprflow.ai/pricing) |
+| Platforms | Mac (Apple silicon), Windows, Linux. iPhone, iPad and Android coming soon | [Mac, Windows, Linux, iPhone, iPad, Android](https://wisprflow.ai/pricing) |
 | Languages | More than 70, and it can detect which of yours it hears | [100+](https://wisprflow.ai/pricing) |
 | Calls | Yes, no bot, labels speakers | [Yes, no bot, identifies speakers](https://wisprflow.ai/pricing) |
 | Transcribes your audio files | Yes, with SRT and VTT | Not mentioned on the pages we read |

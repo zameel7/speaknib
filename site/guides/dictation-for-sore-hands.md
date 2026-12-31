@@ -5,7 +5,7 @@ h1: Dictation when typing hurts
 short: Dictation when typing hurts
 description: How to move some of your typing to your voice when your hands or wrists hurt, what to dictate first, and what to use for full hands-free control.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 If typing hurts, dictation can take a good part of the load off your hands. It won't treat the cause, and pain that lasts deserves a doctor or physiotherapist. But you can type less starting today.
 
@@ -24,6 +24,8 @@ Keep the keyboard and mouse for editing at first. Even so, you'll have saved mos
 Holding a key down can hurt as much as typing. In Speaknib you can **tap** the shortcut once to start and once to stop, and hold nothing in between.
 
 The usual shortcut, Ctrl+Shift+Space, takes two hands or a stretch. Change it on the Dictate page to a single function key, such as F5 or F9, or to whatever your keyboard, foot pedal or programmable mouse can send. On a Mac laptop you may need to press Fn as well, unless you turn on "Use F1, F2, etc. keys as standard function keys" in Keyboard settings.
+
+Thumbs get sore too. Speaknib for [iPhone, iPad and Android](/#phones) is coming soon, and there you can also tap once to start and once to stop.
 
 ## Look after your voice
 

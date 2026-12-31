@@ -5,7 +5,7 @@ h1: Is talking really faster than typing?
 short: Speaking or typing: which is faster?
 description: A Stanford-led study found speech about three times faster than typing on a phone. What it measured, and what to expect at a computer.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 You will often read that speaking is three times faster than typing. That number comes from a real study. It is also usually quoted without the part that matters: people were typing on a phone.
 
@@ -21,6 +21,8 @@ Researchers from Stanford, the University of Washington and Baidu asked people t
 For English that is 2.93 times faster. People also made fewer errors along the way with speech, although slightly more mistakes were left in the finished text.
 
 It was a laboratory test, and people were copying given phrases, not deciding what to say.
+
+A phone is where talking gains the most, so Speaknib is getting [apps for iPhone, iPad and Android](/#phones). They are coming soon.
 
 ## At a computer the gap is smaller
 

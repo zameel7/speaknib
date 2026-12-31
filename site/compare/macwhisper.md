@@ -3,23 +3,23 @@ order: 3
 title: Speaknib vs MacWhisper for transcription and dictation
 h1: Speaknib or MacWhisper?
 short: Speaknib or MacWhisper
-description: MacWhisper is a rich Mac transcription studio. Speaknib is a free, lighter tool that also runs on Windows and Linux. A fair comparison.
+description: MacWhisper is a rich Mac transcription studio. Speaknib is a free, lighter tool that also runs on Windows and Linux, and soon on phones. A fair comparison.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 MacWhisper began with transcribing files and is very good at it. Speaknib began with typing what you say. Each now does some of the other's job.
 
 **Choose MacWhisper** if transcripts are your work: podcasts, interviews, research, video.
 
-**Choose Speaknib** if you mainly want to dictate, transcribe a file now and then, or use Windows or Linux.
+**Choose Speaknib** if you mainly want to dictate, transcribe a file now and then, or use Windows or Linux. Apps for iPhone, iPad and Android are [coming soon](/#phones).
 
 ## Side by side
 
 | | Speaknib | MacWhisper |
 |---|---|---|
 | Price | Free | [Free version; Pro is €64 once](https://www.macwhisper.com/) |
-| Where speech is processed | On your computer | [On your Mac, or remotely if you choose](https://www.macwhisper.com/) |
-| Platforms | Mac (Apple silicon), Windows, Linux | [Mac](https://www.macwhisper.com/) |
+| Where speech is processed | On your device | [On your Mac, or remotely if you choose](https://www.macwhisper.com/) |
+| Platforms | Mac (Apple silicon), Windows, Linux. iPhone, iPad and Android coming soon | [Mac](https://www.macwhisper.com/) |
 | Dictates into any app | Yes | [Yes](https://www.macwhisper.com/) |
 | Records calls | Yes, any app | [Yes, records Zoom, Teams, Webex and more automatically](https://www.macwhisper.com/) |
 | Subtitles | SRT and VTT | [SRT and VTT](https://www.macwhisper.com/) |

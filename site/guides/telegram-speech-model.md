@@ -5,7 +5,7 @@ h1: The 35 MB speech model from Telegram
 short: The speech model from Telegram
 description: Speaknib runs on TinyASR, an open source speech model from Telegram. What it is, why it's so small, and how accurate it is.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 Speaknib doesn't have its own speech model. It uses TinyASR, which [Telegram published on Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR) in December 2026. Its chief executive, Pavel Durov, [wrote that Telegram trained it for its own apps](https://t.me/durov/585), and that anyone can use it for free in their own projects. The code is written by a developer who goes by [dkaraush on GitHub](https://github.com/dkaraush/tinyasr).
 
@@ -46,6 +46,6 @@ Yes. The code and the models are under Apache 2.0, so anyone can use, change and
 
 ## What Speaknib adds
 
-The model turns sound into text. Speaknib is the app around it: the shortcut that types into any window, the call recorder, telling speakers apart, and subtitles. All of it runs on your own device.
+The model turns sound into text. Speaknib is the app around it: the shortcut that types into any window, the call recorder, telling speakers apart, and subtitles. Apps that use the same model to type for you on [iPhone, iPad and Android](/#phones) are coming soon. All of it runs on your own device.
 
 Speaknib is a separate project. It isn't made or endorsed by Telegram, and it doesn't connect to Telegram.

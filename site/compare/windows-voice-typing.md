@@ -5,7 +5,7 @@ h1: Speaknib or Windows voice typing?
 short: Speaknib or Windows voice typing
 description: Win+H is free and built in, but needs the internet. Speaknib is free and works offline. When to use which.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 Press **Windows key + H** and Windows types what you say. If you've never tried it, do that first.
 
@@ -20,6 +20,7 @@ Press **Windows key + H** and Windows types what you say. If you've never tried 
 | Price | Free | Comes with Windows |
 | Needs the internet | Only to download a language | [Yes](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f) |
 | Where speech is processed | On your PC | [Online, by Azure Speech services](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f) |
+| Works on other systems | Mac and Linux. iPhone, iPad and Android [coming soon](/#phones) | No |
 | Languages | More than 70 | [About 40](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f) |
 | Hold a key to talk | Yes | No, it opens a panel |
 | Transcribes files and calls | Yes | No |
