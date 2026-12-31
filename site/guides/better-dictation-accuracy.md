@@ -43,7 +43,11 @@ The same advice holds. The microphone is usually at the bottom edge, so keep you
 
 ## Names and special terms
 
-No setting fixes "Siobhan" or the name of your product. Type those by hand, or dictate the paragraph and then use find and replace for the word it always gets wrong.
+No speech model can guess how you spell "Siobhan" or the name of your product, so tell it. In Speaknib, open **Dictionary** and add the names of people, places and products you use. When you say something that sounds like one of them while dictating, Speaknib writes it your way.
+
+It can also learn the names in your contacts: on a Mac choose **Use contacts**, and on any computer you can pick a contacts file (.vcf). It reads only the names, and they stay on your device.
+
+It won't catch every one. If a word still comes out wrong, dictate the paragraph and then use find and replace.
 
 ## How good can it get?
 
