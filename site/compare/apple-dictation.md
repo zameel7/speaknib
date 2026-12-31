@@ -5,7 +5,7 @@ h1: Speaknib or Apple's own dictation?
 short: Speaknib or Apple Dictation
 description: Apple Dictation is already on your Mac and may be all you need. When it is, when it isn't, and what Speaknib adds.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 Your Mac can already take dictation. Before you install anything, including Speaknib, try it: turn on Dictation in **System Settings, Keyboard**.
 
@@ -25,6 +25,7 @@ Your Mac can already take dictation. Before you install anything, including Spea
 | Hold a key to talk | Yes | No |
 | Transcribes files and calls | Yes | Not part of Dictation |
 | Works on Windows and Linux | Yes | No |
+| Works on Android | [Coming soon](/#phones) | No |
 
 ## Accuracy
 

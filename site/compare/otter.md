@@ -5,7 +5,7 @@ h1: Speaknib or Otter?
 short: Speaknib or Otter
 description: Otter is a meeting service for teams. Speaknib transcribes calls privately on your own computer. Which fits your meetings?
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 These two overlap in one place: turning a meeting into text. Otter is an online service built around that, with sharing, search and notes for a team. Speaknib is an app on your computer that writes down what it hears and leaves the rest to you.
 
@@ -34,7 +34,7 @@ It does what happens after the meeting: notes, sharing, and a place where the wh
 
 ## Where Speaknib is better
 
-Nothing is uploaded, nothing joins the call, and there are no minutes to count. It covers more languages, and it isn't only for meetings: the same app types your emails.
+Nothing is uploaded, nothing joins the call, and there are no minutes to count. It covers more languages, and it isn't only for meetings: the same app types your emails. Apps that do the typing part on iPhone, iPad and Android are [coming soon](/#phones); recording calls stays on the computer.
 
 [How to record a call without a bot](/guides/record-meetings-without-a-bot/)
 

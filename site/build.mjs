@@ -77,7 +77,7 @@ ${body}
 <footer><div class="wrap">
 <div><b>Guides</b>${guides.slice(0, 6).map((g) => `<a href="${ROOT}${g.path}">${esc(g.short)}</a>`).join("")}<a href="${ROOT}/guides/">All guides</a></div>
 <div><b>Compare</b>${compares.map((c) => `<a href="${ROOT}${c.path}">${esc(c.short)}</a>`).join("")}</div>
-<div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${ROOT}/privacy/">Privacy</a><a href="${REPO}/issues">Report a problem</a></div>
+<div><b>Speaknib</b><a href="${ROOT}/#download">Download</a><a href="${ROOT}/#phones">iPhone and Android</a><a href="${ROOT}/faq/">Questions</a><a href="${ROOT}/languages/">Languages</a><a href="${REPO}">Source code</a><a href="${ROOT}/privacy/">Privacy</a><a href="${REPO}/issues">Report a problem</a></div>
 <p>Speaknib is free, open-source software under the Apache 2.0 license. It isn't connected to the other products named on this site; their names and logos belong to their owners.</p>
 </div></footer>
 <script src="${ROOT}/site.js" defer></script>${path === "/" ? `<script src="${ROOT}/home.js" defer></script>` : ""}${POSTHOG ? `\n<script src="${ROOT}/stats.js" data-key="${POSTHOG}" defer></script>` : ""}
@@ -95,7 +95,7 @@ const crumbs = (...items) => ({
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })),
 });
 const md = (s) => marked.parse(s.replaceAll("](/", `](${ROOT}/`)).replace(/<table>/g, '<div class="scroll" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>");
-const cta = `<aside class="cta"><p><b>Speaknib types what you say, in any app.</b> Free, open source, and your voice stays on your device. It writes down calls too.</p><a class="btn" href="${ROOT}/#download">Download Speaknib</a></aside>`;
+const cta = `<aside class="cta"><p><b>Speaknib types what you say, in any app.</b> Free, open source, and your voice stays on your device. On a computer it writes down calls too. For Mac, Windows and Linux, with <a href="${ROOT}/#phones">iPhone, iPad and Android</a> coming soon.</p><a class="btn" href="${ROOT}/#download">Download Speaknib</a></aside>`;
 
 function article(a, section, all) {
   const more = all.filter((x) => x !== a);
@@ -149,7 +149,7 @@ page("/languages/", {
 
 const faq = readFileSync(join(here, "faq.md"), "utf8").split(/^## /m).slice(1).map((s) => ({ q: s.slice(0, s.indexOf("\n")), a: md(s.slice(s.indexOf("\n"))) }));
 page("/faq/", {
-  title: "Questions about Speaknib", updated: "2026-12-30",
+  title: "Questions about Speaknib", updated: "2026-12-31",
   description: "Is Speaknib free, is it private, does it work offline, which languages and systems does it support, and what to do when typing doesn't work.",
   ld: [{ "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a.trim() } })) }],
   body: `<div class="wrap page prose"><h1>Questions</h1>${faq.map((f) => `<h2>${esc(f.q)}</h2>${f.a}`).join("")}</div>`,
@@ -192,7 +192,7 @@ page("/thanks/", {
 <h1>Thanks for downloading Speaknib</h1>
 <p class="lead">Three small steps and you can start talking.</p>
 ${Object.entries(installs).map(([os, steps]) => `<ol data-steps="${os}"${os === "mac" ? "" : " hidden"}>${steps.join("")}</ol>`).join("\n")}
-<p>Didn't start? <a data-again href="${REPO}/releases">Download it again</a>, or write to <a href="mailto:support@speaknib.com">support@speaknib.com</a>. For another computer, see <a href="${ROOT}/#download">all downloads</a>.</p>
+<p>Didn't start? <a data-again href="${REPO}/releases">Download it again</a>, or write to <a href="mailto:support@speaknib.com">support@speaknib.com</a>. For another computer, see <a href="${ROOT}/#download">all downloads</a>. Apps for <a href="${ROOT}/#phones">iPhone, iPad and Android</a> are coming soon.</p>
 </div></section>`,
 });
 

@@ -5,7 +5,7 @@ h1: Where does your voice go when you dictate?
 short: Is dictation private?
 description: Some dictation apps send your voice to a server, others keep it on your device. How to tell which, and how to check for yourself.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 When you dictate, a speech model has to hear you. The question that matters is where that model runs. If it runs on a server, a recording of your voice travels there every time you speak. If it runs on your device, it doesn't have to go anywhere.
 
@@ -27,13 +27,13 @@ It matters most when the words aren't only yours to share: patients, clients, st
 
 You don't need to trust a privacy page.
 
-1. Turn off Wi-Fi and unplug the network cable.
+1. Turn off Wi-Fi and unplug the network cable. On a phone, turn on airplane mode and check that Wi-Fi is off.
 2. Dictate a sentence.
 
 If it still works, the speech is being recognized on your device. That doesn't prove nothing is sent later, so for certainty use a firewall that reports outgoing connections, such as Little Snitch or LuLu on a Mac, and watch what the app does when you're online.
 
 ## What Speaknib connects to
 
-Two things. Hugging Face, a site that hosts speech models, when you choose to download a language or the speaker labels. And GitHub, once a day, to ask whether there is a newer version, which you can turn off. The app has no accounts, no analytics and no crash reports. The [privacy policy](/privacy/) has the details. You can confirm that in [the source code](https://github.com/zameel7/speaknib).
+On a computer, two things. Hugging Face, a site that hosts speech models, when you choose to download a language or the speaker labels. And GitHub, once a day, to ask whether there is a newer version, which you can turn off. The [phone apps](/#phones), which are coming soon, connect only to Hugging Face, for languages. None of the apps has accounts, analytics or crash reports of its own. The [privacy policy](/privacy/) has the details. You can confirm that in [the source code](https://github.com/zameel7/speaknib).
 
 Remember that the app you dictate *into* has its own rules. If you dictate an email, your email provider gets the email.

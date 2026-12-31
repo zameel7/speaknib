@@ -5,9 +5,9 @@ h1: Dictate in your own language, offline
 short: Dictate in your language
 description: Most dictation works best in English. How well offline dictation does in Hindi, Arabic, Tamil, Urdu, Indonesian and others.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
-Dictation tools are usually built for English first. If you write in Hindi, Arabic or Tamil, you're used to worse results, or to no result at all. That's changing, and small models that run on your own computer are now good in many languages.
+Dictation tools are usually built for English first. If you write in Hindi, Arabic or Tamil, you're used to worse results, or to no result at all. That's changing, and small models that run on your own device are now good in many languages.
 
 ## How well does it work?
 
@@ -38,6 +38,8 @@ A high figure doesn't always mean unusable text. Tamil and its neighbours join m
 4. Hold the shortcut in any app and speak.
 
 You don't need a keyboard layout for the language. Speaknib puts the characters in directly.
+
+The same languages are coming to [iPhone, iPad and Android](/#phones) soon.
 
 ## If you mix languages
 
