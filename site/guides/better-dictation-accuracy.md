@@ -5,7 +5,7 @@ h1: How to make dictation more accurate
 short: Make dictation more accurate
 description: Fewer dictation mistakes in five minutes: microphone position, sentence length, the right language, and how to handle names.
 published: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 If dictation keeps getting your words wrong, the cause is usually the sound it receives, not your accent or the app. These fixes are in order of how much they tend to help.
 
@@ -36,6 +36,10 @@ Speaknib listens for one language at a time, and it will try to turn anything it
 ## 7. Let go a moment late
 
 If you hold a key to talk, wait until your last word is finished. Speaknib keeps listening for a quarter of a second after you let go, but it can't hear what you say after that.
+
+## On a phone
+
+The same advice holds. The microphone is usually at the bottom edge, so keep your fingers and the case away from it, and bring the phone closer in a noisy street. If a Bluetooth headset is connected, check that the phone isn't listening through that instead. Speaknib for [iPhone, iPad and Android](/#phones) is coming soon, with the same speech engine as on a computer.
 
 ## Names and special terms
 
